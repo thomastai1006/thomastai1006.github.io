@@ -235,6 +235,77 @@ musicVolume.addEventListener("input",()=>{try{localStorage.setItem("orbit-bgm-vo
 minimizePlayer.addEventListener("click",()=>{const collapsed=player.classList.toggle("bgm-collapsed");minimizePlayer.setAttribute("aria-expanded",String(!collapsed));minimizePlayer.setAttribute("aria-label",collapsed?"展開播放器":"收合播放器");minimizePlayer.title=collapsed?"展開播放器":"收合播放器";minimizePlayer.firstElementChild.textContent=collapsed?"+":"−"});
 music.addEventListener("playing",()=>{musicNeedsGesture=false;musicNotice="";syncMusicButton()});music.addEventListener("play",syncMusicButton);music.addEventListener("pause",syncMusicButton);music.addEventListener("ended",()=>stepMusic(1));music.addEventListener("error",()=>{if(!musicSrc)return;musicNotice="無法播放此歌曲";syncMusicButton()});
 
+// Limited Christmas event: expiry is absolute Taipei time, not per visitor.
+const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=20000;
+function holidayActive(now=Date.now()){return now<HOLIDAY_END}
+function holidayBounceAxis(position,velocity,limit,dt){
+ if(limit<=0)return [0,velocity];
+ let next=position+velocity*dt;
+ while(next<0||next>limit){if(next<0){next=-next;velocity=Math.abs(velocity)}else{next=2*limit-next;velocity=-Math.abs(velocity)}}
+ return [next,velocity];
+}
+let holidayQueued=false,holidayObserver=null,holidayCleanup=null;
+function queueHoliday(){
+ if(holidayQueued||!holidayActive()||!motionOn||location.pathname.startsWith("/admin"))return;
+ holidayQueued=true;
+ function disconnect(){holidayObserver?.disconnect();holidayObserver=null;document.removeEventListener("visibilitychange",ready)}
+ function ready(){
+  if(!holidayActive()||!motionOn){disconnect();return}
+  if(document.hidden||!welcome.hidden)return;
+  disconnect();launchHoliday();
+ }
+ holidayObserver=new MutationObserver(ready);holidayObserver.observe(welcome,{attributes:true,attributeFilter:["hidden"]});
+ document.addEventListener("visibilitychange",ready);ready();
+}
+function stopHoliday(){holidayCleanup?.()}
+function launchHoliday(){
+ if(!holidayActive()||!motionOn)return;
+ const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,characters=[];
+ const finish=()=>{
+  if(stopped)return;stopped=true;cancelAnimationFrame(frame);clearTimeout(timer);
+  window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);
+  document.removeEventListener("visibilitychange",visibility);source.onload=source.onerror=null;layer?.remove();holidayCleanup=null;
+ };
+ holidayCleanup=finish;
+ function visibility(){if(document.hidden)finish()}
+ function measure(){
+  if(!layer||!characters.length)return;
+  const bounds=layer.getBoundingClientRect(),size=characters[0].el.getBoundingClientRect();
+  maxX=Math.max(0,bounds.width-size.width);maxY=Math.max(0,bounds.height-size.height);
+  for(const c of characters){c.x=Math.min(maxX,Math.max(0,c.x));c.y=Math.min(maxY,Math.max(0,c.y));c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)"}
+ }
+ function tick(now){
+  if(stopped)return;
+  if(!motionOn||!holidayActive()||now-start>=HOLIDAY_DURATION){finish();return}
+  // Limit movement updates to about 30 fps, with no layout reads in this loop.
+  if(now-last>=30){
+   const dt=Math.min(.08,(now-last)/1000);last=now;
+   for(const c of characters){[c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,dt);[c.y,c.vy]=holidayBounceAxis(c.y,c.vy,maxY,dt);c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)"}
+   if(now-start>=HOLIDAY_DURATION-450)layer.classList.add("holiday-fade");
+  }
+  frame=requestAnimationFrame(tick);
+ }
+ source.onerror=finish;
+ source.onload=()=>{
+  clearTimeout(timer);
+  if(stopped||document.hidden||!holidayActive()||!motionOn){finish();return}
+  layer=document.createElement("div");layer.id="holiday-bounce";layer.setAttribute("aria-hidden","true");
+  const compact=liteMotion||window.innerWidth<650,count=compact?14:30;
+  for(let n=0;n<count;n++){
+   const el=source.cloneNode(false);el.alt="";el.draggable=false;el.className="holiday-character";layer.append(el);
+   const speed=(compact?85:125)+Math.random()*(compact?85:130),angle=(.3+Math.random()*.95)*(Math.random()<.5?-1:1)+(Math.random()<.5?Math.PI:0);
+   characters.push({el,x:0,y:0,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed});
+  }
+  document.body.append(layer);measure();
+  for(const c of characters){c.x=Math.random()*maxX;c.y=Math.random()*maxY;c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)"}
+  window.addEventListener("resize",measure,{passive:true});window.visualViewport?.addEventListener("resize",measure,{passive:true});
+  document.addEventListener("visibilitychange",visibility);
+  start=last=performance.now();timer=setTimeout(finish,Math.min(HOLIDAY_DURATION,HOLIDAY_END-Date.now()));
+  frame=requestAnimationFrame(tick);
+ };
+ timer=setTimeout(finish,10000);source.src="/holiday-santa.png";
+}
+
 function cmsEmpty(message){return '<div class="panel empty"><p>'+esc(cmsError||(!cmsLoaded?"載入中…":message))+'</p></div>'}
 function postMeta(p){return [p.category,p.sample?"示範文章":p.date].filter(Boolean).join(" · ")}
 function postList(list){return list.length?list.map(postCard).join(""):cmsEmpty("尚未發布文章")}
@@ -245,7 +316,7 @@ function friendApplication(){return '<section class="friend-application" aria-la
 async function copyFriendTemplate(){const field=document.querySelector("#friend-template"),status=document.querySelector("#friend-copy-status");if(!field||!status)return;try{await navigator.clipboard.writeText(field.value);status.textContent="已複製"}catch{field.focus();field.select();field.setSelectionRange(0,field.value.length);status.textContent="已選取，請手動複製"}}
 function friends(){return head("FRIENDS","友站連結","收藏值得探索的個人網站，與更多創作者相遇。")+cmsManageLink("friends","友站")+'<h2 class="friend-list-heading">友站清單</h2>'+(friendSites.length?'<div class="friends-grid">'+friendSites.map(f=>'<a class="panel friend-card" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+(f.image?'<div class="friend-cover"><img src="'+esc(f.image)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-friend-image></div>':'')+'<div><h2>'+esc(f.name)+'</h2><p class="meta">'+esc(linkDomain(f.url))+'</p></div><span class="friend-arrow" aria-hidden="true">↗</span>'+(f.description?'<p class="friend-description">'+esc(f.description)+'</p>':"")+'</a>').join("")+'</div>':cmsEmpty("目前沒有友站"))+friendApplication()}
 function experience(){return head("EXPERIENCE","經歷","記錄我的參賽、活動、獲獎與學習歷程。")+cmsManageLink("experiences","經歷")+(experiences.length?'<div class="experience-list">'+experiences.map(item=>'<article class="panel experience-entry"><div class="experience-meta">'+(item.period?'<span class="experience-period">'+esc(item.period)+'</span>':"")+(item.category?'<span class="tag">'+esc(item.category)+'</span>':"")+'</div><h2>'+esc(item.title)+'</h2>'+(item.details?'<p class="experience-details">'+esc(item.details)+'</p>':"")+'</article>').join("")+'</div>':cmsEmpty("尚未新增經歷"))}
-async function loadCms(){try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));refreshHomeCards();observeReveals()}}else if(["blog","friends","experience","skills","thanks"].includes(page)){if(page==="skills"&&(currentPageTransition||currentSkillFlight)){const pending=currentPageTransition?.finished||currentSkillFlight?.flight.finished;pending?.catch(()=>{}).finally(()=>{if((location.hash.slice(1)||"home").split("/")[0]==="skills")render(true)})}else render(true)}}
+async function loadCms(){try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();queueHoliday();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));refreshHomeCards();observeReveals()}}else if(["blog","friends","experience","skills","thanks"].includes(page)){if(page==="skills"&&(currentPageTransition||currentSkillFlight)){const pending=currentPageTransition?.finished||currentSkillFlight?.flight.finished;pending?.catch(()=>{}).finally(()=>{if((location.hash.slice(1)||"home").split("/")[0]==="skills")render(true)})}else render(true)}}
 function thanks(){return '<div class="page-head"><p class="eyebrow">SPECIAL THANKS</p><h1>特別感謝</h1></div>'+cmsManageLink("thanks","特別感謝")+(thanksCards.length?'<div class="thanks-grid">'+thanksCards.map(item=>'<article class="panel thanks-card"><div class="thanks-photo">'+(item.image?'<img src="'+esc(item.image)+'" alt="'+esc(item.title)+'" loading="lazy" decoding="async">':'<span>照片待新增</span>')+'</div><div class="thanks-copy"><h2>'+esc(item.title)+'</h2><p>'+esc(item.body)+'</p></div></article>').join("")+'</div>':cmsEmpty("尚未新增特別感謝"))}
 function guestbook(){return head("GUESTBOOK","留言區","想打聲招呼、分享想法或交流作品？歡迎在這裡留言。")+'<div id="guestbook-content" aria-live="polite"><div class="panel empty"><p>正在載入留言…</p></div></div>'}
 function commentList(comments){return comments.length?comments.map(row=>'<article class="panel guest-comment"><div class="guest-comment-head"><strong><span class="comment-avatar" aria-hidden="true">'+esc(Array.from(row.name)[0]||"?")+'</span>'+esc(row.name)+'</strong><time datetime="'+esc(row.createdAt)+'">'+esc(formatTime(row.createdAt))+'</time></div><p>'+esc(row.message)+'</p></article>').join(""):'<div class="panel empty"><p>目前還沒有留言，歡迎成為第一位留言的人。</p></div>'}
@@ -871,7 +942,7 @@ function setMotion(){
  updateBannerParallax();
  motionToggle.value=motionMode;motionModeStatus.textContent=motionMode==="auto"?(motionOn?(liteMotion?"（省電）":"（完整）"):"（系統減少動態）"):"";
  if(priorLite!==liteMotion){stopParticles();stopSkillNetwork(false);if(networkState)measureSkillNetwork()}
- if(!motionOn){if(!welcome.hidden)closeWelcome();stopSkillNetwork(false);drawSkillNetwork(performance.now());landingObserver?.disconnect();landingObserver=null;content.querySelectorAll(".chip-awaiting,.chip-is-landing").forEach(el=>el.classList.remove("chip-awaiting","chip-is-landing"));revealObserver?.disconnect();content.querySelectorAll(".motion-pending").forEach(el=>el.classList.remove("motion-pending"))}
+ if(!motionOn){stopHoliday();if(!welcome.hidden)closeWelcome();stopSkillNetwork(false);drawSkillNetwork(performance.now());landingObserver?.disconnect();landingObserver=null;content.querySelectorAll(".chip-awaiting,.chip-is-landing").forEach(el=>el.classList.remove("chip-awaiting","chip-is-landing"));revealObserver?.disconnect();content.querySelectorAll(".motion-pending").forEach(el=>el.classList.remove("motion-pending"))}
  else observeReveals();
  syncVisualActivity();
  if(!motionOn){const output=content.querySelector(".typed-text");if(output)output.textContent=terminalPhrases[0]}
