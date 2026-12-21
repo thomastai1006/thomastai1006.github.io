@@ -304,18 +304,38 @@ function holidayBounceAxis(position,velocity,limit,dt){
  while(next<0||next>limit){if(next<0){next=-next;velocity=Math.abs(velocity)}else{next=2*limit-next;velocity=-Math.abs(velocity)}}
  return [next,velocity];
 }
+// Alternate sides, spread the starting heights, and stagger the launch without extra timers.
+function holidayPlaceEntry(c,index,count,maxX,maxY,spriteWidth,roll=Math.random()){
+ const direction=index%2===0?1:-1;
+ c.entering=direction;c.entryWait=1.4*index/Math.max(1,count-1)+roll*.07;
+ c.x=direction>0?-spriteWidth-4:maxX+spriteWidth+4;
+ c.y=maxY*(.08+.78*((Math.floor(index/2)*.381966+roll*.16)%1));
+ c.vx=direction*Math.abs(c.vx);c.vy=-65-roll*235;
+ return c;
+}
 // Gravity and elastic screen-edge collisions only; sprites can pass through each other.
 function holidayGravity(maxY){return Math.max(850,Math.min(1800,maxY*1.8))}
 function holidayPhysics(characters,maxX,maxY,gravity,dt,exiting=false,onWall=null){
  const steps=Math.max(1,Math.ceil(dt*120)),step=dt/steps;let impacts=0;
  for(let k=0;k<steps;k++)for(const c of characters){
-  const before=c.vx;[c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);if(maxX>0&&before*c.vx<0){impacts++;if(!exiting)onWall?.(c)}
+  const wasEntering=!!c.entering;
+  if(wasEntering){
+   // While approaching from outside, that side is open. Do not reflect or split
+   // at the entrance until the whole sprite has passed inside the viewport.
+   if(!exiting&&c.entryWait>0){c.entryWait=Math.max(0,c.entryWait-step);continue}
+   c.x+=c.vx*step;
+   if((c.entering>0&&c.x>=0)||(c.entering<0&&c.x<=maxX)){
+    c.x=Math.min(maxX,Math.max(0,c.x));c.entering=0;
+   }
+  }else{
+   const before=c.vx;[c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);if(maxX>0&&before*c.vx<0){impacts++;if(!exiting)onWall?.(c)}
+  }
   if(!exiting&&maxY<=0){c.y=0;c.vy=0;continue}
   c.y+=c.vy*step+.5*gravity*step*step;c.vy+=gravity*step;
   if(exiting)continue; // The floor is gone: fall completely outside the screen.
-  if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)*.9;impacts++;onWall?.(c)}
+  if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)*.9;if(!wasEntering){impacts++;onWall?.(c)}}
   if(c.y>=maxY){
-   c.y=maxY;impacts++;
+   c.y=maxY;if(!wasEntering)impacts++;
    // Maintain a playful minimum bounce height rather than eventually settling.
    const rebound=Math.sqrt(2*gravity*maxY*c.bounceHeight);
    c.vy=-Math.max(Math.abs(c.vy)*.82,rebound);
@@ -397,7 +417,7 @@ function queueHoliday(){
 function stopHoliday(){holidayWaitingCleanup?.();holidayCleanup?.()}
 function launchHoliday(holidaySound){
  if(!holidayActive()||!motionOn){holidaySound?.stop();return}
- const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,diameter=0,screenHeight=0,gravity=1000,exiting=false,characters=[],splitLimit=0,makeCharacter=null;
+ const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,diameter=0,spriteWidth=0,screenHeight=0,gravity=1000,exiting=false,characters=[],splitLimit=0,makeCharacter=null;
  const finish=()=>{
   if(stopped)return;stopped=true;cancelAnimationFrame(frame);clearTimeout(timer);holidaySound?.stop();
   window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);
@@ -407,9 +427,14 @@ function launchHoliday(holidaySound){
  function visibility(){if(document.hidden)finish()}
  function measure(){
   if(!layer||!characters.length)return;
-  const bounds=layer.getBoundingClientRect(),size=characters[0].el.getBoundingClientRect();
-  screenHeight=bounds.height;maxX=Math.max(0,bounds.width-size.width);maxY=Math.max(0,screenHeight-size.height);diameter=Math.min(size.width,size.height)*.96;gravity=holidayGravity(maxY);
-  for(const c of characters){c.x=Math.min(maxX,Math.max(0,c.x));if(!exiting)c.y=Math.min(maxY,Math.max(0,c.y));c.el.style.transform=holidayTransform(c)}
+  const bounds=layer.getBoundingClientRect(),size=characters[0].el.getBoundingClientRect(),oldMaxX=maxX,oldWidth=spriteWidth;
+  screenHeight=bounds.height;spriteWidth=size.width;maxX=Math.max(0,bounds.width-spriteWidth);maxY=Math.max(0,screenHeight-size.height);diameter=Math.min(size.width,size.height)*.96;gravity=holidayGravity(maxY);
+  for(const c of characters){
+   if(c.entering>0)c.x+=oldWidth-spriteWidth;
+   else if(c.entering<0)c.x+=maxX+spriteWidth-oldMaxX-oldWidth;
+   else c.x=Math.min(maxX,Math.max(0,c.x));
+   if(!exiting)c.y=Math.min(maxY,Math.max(0,c.y));c.el.style.transform=holidayTransform(c);
+  }
  }
  function tick(now){
   if(stopped)return;
@@ -420,6 +445,7 @@ function launchHoliday(holidaySound){
    const dt=Math.min(.08,(now-last)/1000);last=now;
    const wallHits=!exiting&&characters.length<splitLimit?new Set():null;
    const impacts=holidayPhysics(characters,maxX,maxY,gravity,dt,exiting,wallHits?c=>wallHits.add(c):null);
+   if(layer.dataset.phase==="enter"&&characters.every(c=>!c.entering))layer.dataset.phase="bounce";
    if(wallHits)for(const c of wallHits){
     if(!holidayCanSplit(c,now,characters.length,splitLimit))continue;
     const child=holidaySplitChild(c,makeCharacter(),now,maxX,maxY,diameter);
@@ -435,7 +461,7 @@ function launchHoliday(holidaySound){
  source.onload=()=>{
   clearTimeout(timer);
   if(stopped||document.hidden||!holidayActive()||!motionOn){finish();return}
-  layer=document.createElement("div");layer.id="holiday-bounce";layer.setAttribute("aria-hidden","true");
+  layer=document.createElement("div");layer.id="holiday-bounce";layer.dataset.phase="enter";layer.setAttribute("aria-hidden","true");
   const compact=liteMotion||window.innerWidth<650;
   makeCharacter=()=>{
    const el=source.cloneNode(false);el.alt="";el.draggable=false;el.className="holiday-character";layer.append(el);
@@ -447,17 +473,8 @@ function launchHoliday(holidaySound){
   const rect=layer.getBoundingClientRect(),count=Math.max(2,Math.min(compact?14:30,Math.floor(rect.width*rect.height*.32/Math.max(1,diameter*diameter))));
   splitLimit=holidaySplitLimit(count,compact);
   while(characters.length<count)characters.push(makeCharacter());
-  // Choose separated starting points instead of dropping all the marbles onto each other.
-  const placed=[];
-  for(const c of characters){
-   let bestGap=-Infinity,bestX=0,bestY=0;
-   for(let tryIndex=0;tryIndex<65;tryIndex++){
-    const x=Math.random()*maxX,y=Math.random()*maxY,gap=placed.reduce((min,p)=>Math.min(min,Math.hypot(p.x-x,p.y-y)),Infinity);
-    if(gap>bestGap){bestGap=gap;bestX=x;bestY=y}
-    if(gap>=diameter+3)break;
-   }
-   c.x=bestX;c.y=bestY;placed.push(c);c.el.style.transform=holidayTransform(c);
-  }
+  // All sprites start fully offscreen and fly in from alternating sides.
+  characters.forEach((c,index)=>{holidayPlaceEntry(c,index,count,maxX,maxY,spriteWidth);c.el.style.transform=holidayTransform(c)});
   window.addEventListener("resize",measure,{passive:true});window.visualViewport?.addEventListener("resize",measure,{passive:true});
   document.addEventListener("visibilitychange",visibility);
   start=last=performance.now();timer=setTimeout(finish,Math.min(HOLIDAY_DURATION+8000,HOLIDAY_END-Date.now()));
