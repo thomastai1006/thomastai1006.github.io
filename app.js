@@ -116,7 +116,7 @@ function updateBannerParallax(){
 }
 const player=document.querySelector("#bgm-player"),musicTitle=document.querySelector("#bgm-title"),musicStatus=document.querySelector("#bgm-status"),musicVolume=document.querySelector("#bgm-volume"),volumeValue=document.querySelector("#bgm-volume-value"),prevSong=document.querySelector("#bgm-prev"),nextSong=document.querySelector("#bgm-next"),minimizePlayer=document.querySelector("#bgm-minimize");
 const playShape='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>',pauseShape='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>';
-let musicTracks=[],musicQueue=[],musicHistory=[],musicCursor=-1,musicNotice="",musicContext=null,musicGain=null,musicSrc="",musicAttempt=0,musicNeedsGesture=false;
+let musicTracks=[],musicQueue=[],musicHistory=[],musicCursor=-1,musicNotice="",musicContext=null,musicGain=null,musicSrc="",musicAttempt=0,musicNeedsGesture=false,musicIntroPlayed=false;
 const HOLIDAY_TRACK={src:"/holiday-theme.mp3",name:"PADORU PADORU"};
 let holidayMusicState="idle",holidayMusicTimer=0;
 function holidayMusicLocked(){return holidayMusicState==="pending"||holidayMusicState==="active"}
@@ -140,9 +140,11 @@ function syncMusicButton(){
  player.hidden=location.pathname.startsWith("/admin");
  player.dataset.holidayMusic=locked?holidayMusicState:"off";
  player.classList.toggle("bgm-playing",playing);
+ const needsFocus=!player.hidden&&!empty&&!playing&&!musicIntroPlayed&&holidayMusicState!=="pending";
+ player.classList.toggle("bgm-first-play",needsFocus);
  musicTitle.textContent=row?songName(row):"尚未設定歌曲";musicTitle.title=musicTitle.textContent;
  musicToggle.innerHTML=playing?pauseShape:playShape;musicToggle.setAttribute("aria-label",playing?"暫停背景音樂":"播放背景音樂");musicToggle.title=playing?"暫停背景音樂":"播放背景音樂";musicToggle.setAttribute("aria-pressed",String(playing));
- musicStatus.textContent=empty?"尚無歌曲":musicNotice||(holidayMusicState==="pending"?"聖誕限定 · 等待開場":locked?(playing?"padoru~padoru~":"聖誕限定 · 已暫停"):(playing?(Number(musicVolume.value)===0?"音量 0%":"隨機播放中"):"已暫停"));
+ musicStatus.textContent=empty?"尚無歌曲":musicNotice||(needsFocus?"點此播放":holidayMusicState==="pending"?"聖誕限定 · 等待開場":locked?(playing?"padoru~padoru~":"聖誕限定 · 已暫停"):(playing?(Number(musicVolume.value)===0?"音量 0%":"隨機播放中"):"已暫停"));
  musicToggle.disabled=empty||holidayMusicState==="pending";prevSong.disabled=nextSong.disabled=locked||musicTracks.length<2;musicVolume.disabled=empty;
 }
 function refillQueue(){musicQueue=musicTracks.map(t=>t.src);for(let i=musicQueue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[musicQueue[i],musicQueue[j]]=[musicQueue[j],musicQueue[i]]}if(musicQueue.length>1&&musicQueue[0]===musicSrc)[musicQueue[0],musicQueue[1]]=[musicQueue[1],musicQueue[0]]}
@@ -159,7 +161,9 @@ function resumeMusicOnFirstGesture(event){
  // Browsers can block autoplay until the first click/tap on the document.
  playMusic(true);
 }
-document.addEventListener("click",resumeMusicOnFirstGesture);
+document.addEventListener("click",resumeMusicOnFirstGesture,true);
+document.addEventListener("touchend",resumeMusicOnFirstGesture,{capture:true,passive:true});
+document.addEventListener("keydown",resumeMusicOnFirstGesture,true);
 
 function selectSong(src,autoplay=false,gesture=false){if(!src||(holidayMusicLocked()&&src!==HOLIDAY_TRACK.src))return;musicNotice="";if(musicSrc!==src){++musicAttempt;musicSrc=src;music.crossOrigin="anonymous";music.src=src}else{try{music.currentTime=0}catch{}}music.loop=false;syncMusicButton();if(autoplay)playMusic(gesture)}
 function stepMusic(direction=1,gesture=false,autoplay=true){
@@ -263,10 +267,10 @@ prevSong.addEventListener("click",()=>{setMusicPreference("on");stepMusic(-1,tru
 nextSong.addEventListener("click",()=>{setMusicPreference("on");stepMusic(1,true)});
 musicVolume.addEventListener("input",()=>{try{localStorage.setItem("orbit-bgm-volume",musicVolume.value)}catch{}applyMusicVolume(true);syncMusicButton()});
 minimizePlayer.addEventListener("click",()=>{const collapsed=player.classList.toggle("bgm-collapsed");minimizePlayer.setAttribute("aria-expanded",String(!collapsed));minimizePlayer.setAttribute("aria-label",collapsed?"展開播放器":"收合播放器");minimizePlayer.title=collapsed?"展開播放器":"收合播放器";minimizePlayer.firstElementChild.textContent=collapsed?"+":"−"});
-music.addEventListener("playing",()=>{musicNeedsGesture=false;musicNotice="";syncMusicButton()});music.addEventListener("play",syncMusicButton);music.addEventListener("pause",syncMusicButton);music.addEventListener("ended",musicTrackEnded);music.addEventListener("error",()=>{if(!musicSrc)return;musicNotice=holidayMusicLocked()?"聖誕歌曲無法播放，請重新整理":"無法播放此歌曲";syncMusicButton()});
+music.addEventListener("playing",()=>{musicIntroPlayed=true;musicNeedsGesture=false;musicNotice="";syncMusicButton()});music.addEventListener("play",syncMusicButton);music.addEventListener("pause",syncMusicButton);music.addEventListener("ended",musicTrackEnded);music.addEventListener("error",()=>{if(!musicSrc)return;musicNotice=holidayMusicLocked()?"聖誕歌曲無法播放，請重新整理":"無法播放此歌曲";syncMusicButton()});
 
 // Limited Christmas event: expiry is absolute Taipei time, not per visitor.
-const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=30000,HOLIDAY_SOUND_CHANCE=.035;
+const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=30000,HOLIDAY_SOUND_CHANCE=.035,HOLIDAY_SPLIT_CHANCE=.085,HOLIDAY_SPLIT_COOLDOWN=1400;
 function holidayActive(now=Date.now()){return now<HOLIDAY_END}
 function holidayDecorEligible(now=Date.now(),path=location.pathname){return holidayActive(now)&&!path.startsWith("/admin")}
 function mountHolidayDecorations(){
@@ -302,14 +306,14 @@ function holidayBounceAxis(position,velocity,limit,dt){
 }
 // Gravity and elastic screen-edge collisions only; sprites can pass through each other.
 function holidayGravity(maxY){return Math.max(850,Math.min(1800,maxY*1.8))}
-function holidayPhysics(characters,maxX,maxY,gravity,dt,exiting=false){
+function holidayPhysics(characters,maxX,maxY,gravity,dt,exiting=false,onWall=null){
  const steps=Math.max(1,Math.ceil(dt*120)),step=dt/steps;let impacts=0;
  for(let k=0;k<steps;k++)for(const c of characters){
-  const before=c.vx;[c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);if(maxX>0&&before*c.vx<0)impacts++;
+  const before=c.vx;[c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);if(maxX>0&&before*c.vx<0){impacts++;if(!exiting)onWall?.(c)}
   if(!exiting&&maxY<=0){c.y=0;c.vy=0;continue}
   c.y+=c.vy*step+.5*gravity*step*step;c.vy+=gravity*step;
   if(exiting)continue; // The floor is gone: fall completely outside the screen.
-  if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)*.9;impacts++}
+  if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)*.9;impacts++;onWall?.(c)}
   if(c.y>=maxY){
    c.y=maxY;impacts++;
    // Maintain a playful minimum bounce height rather than eventually settling.
@@ -318,6 +322,19 @@ function holidayPhysics(characters,maxX,maxY,gravity,dt,exiting=false){
   }
  }
  return impacts;
+}
+// Split only on side/ceiling impacts, with a per-character cooldown and a hard cap.
+function holidayCanSplit(c,now,count,limit,roll=Math.random()){
+ return count<limit&&now-(c.splitAt??-Infinity)>=HOLIDAY_SPLIT_COOLDOWN&&roll<HOLIDAY_SPLIT_CHANCE;
+}
+function holidaySplitLimit(count,compact){return Math.min(compact?20:44,Math.max(count+4,Math.ceil(count*1.65)))}
+function holidaySplitChild(c,child,now,maxX,maxY,diameter,roll=Math.random()){
+ c.splitAt=child.splitAt=now;
+ const direction=c.vx<0?-1:1;
+ child.x=Math.min(maxX,Math.max(0,c.x+direction*diameter*.35));
+ child.y=Math.min(maxY,Math.max(0,c.y+(c.y<maxY*.5?1:-1)*diameter*.24));
+ child.vx=c.vx*(.78+roll*.46);child.vy=c.vy*.72+(roll<.5?-1:1)*180;
+ return child;
 }
 function holidayTransform(c){return "translate3d("+c.x+"px,"+c.y+"px,0) scaleX("+(c.vx<0?-1:1)+")"}
 // Independent chance per actual wall or floor impact; simultaneous hits are batched.
@@ -354,24 +371,33 @@ function createHolidaySound(){
  }
  return {hit,stop};
 }
-let holidayQueued=false,holidayObserver=null,holidayCleanup=null;
+let holidayQueued=false,holidayObserver=null,holidayCleanup=null,holidayWaitingCleanup=null;
 function queueHoliday(){
  if(holidayQueued)return;
  if(!holidayActive()||!motionOn||location.pathname.startsWith("/admin")){cancelPendingHolidayMusic();return}
  holidayQueued=true;const holidaySound=createHolidaySound();
- function disconnect(){holidayObserver?.disconnect();holidayObserver=null;document.removeEventListener("visibilitychange",ready)}
+ let confirmedPlaying=false,deadline=0;
+ function disconnect(){holidayObserver?.disconnect();holidayObserver=null;document.removeEventListener("visibilitychange",ready);music.removeEventListener("playing",onPlaying);music.removeEventListener("ended",ready);clearTimeout(deadline);holidayWaitingCleanup=null}
+ function cancel(){disconnect();holidaySound?.stop();cancelPendingHolidayMusic()}
  function ready(){
-  if(!holidayActive()||!motionOn){disconnect();holidaySound?.stop();cancelPendingHolidayMusic();return}
+  if(!holidayActive()||!motionOn||holidayMusicState==="done"){cancel();return}
   if(document.hidden||!welcome.hidden)return;
-  disconnect();beginHolidayMusic();launchHoliday(holidaySound);
+  if(holidayMusicState==="pending")beginHolidayMusic();
+  // Autoplay may be rejected or the track may still be buffering. Wait for
+  // actual media playback, rather than starting the animation on play().
+  if(!confirmedPlaying||holidayMusicState!=="active"||musicSrc!==HOLIDAY_TRACK.src||music.paused||music.ended)return;
+  disconnect();launchHoliday(holidaySound);
  }
+ function onPlaying(){if(holidayMusicState==="active"&&musicSrc===HOLIDAY_TRACK.src){confirmedPlaying=true;ready()}}
+ holidayWaitingCleanup=cancel;
  holidayObserver=new MutationObserver(ready);holidayObserver.observe(welcome,{attributes:true,attributeFilter:["hidden"]});
- document.addEventListener("visibilitychange",ready);ready();
+ music.addEventListener("playing",onPlaying);music.addEventListener("ended",ready);
+ document.addEventListener("visibilitychange",ready);deadline=setTimeout(cancel,Math.max(0,HOLIDAY_END-Date.now()));ready();
 }
-function stopHoliday(){holidayCleanup?.()}
+function stopHoliday(){holidayWaitingCleanup?.();holidayCleanup?.()}
 function launchHoliday(holidaySound){
  if(!holidayActive()||!motionOn){holidaySound?.stop();return}
- const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,diameter=0,screenHeight=0,gravity=1000,exiting=false,characters=[];
+ const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,diameter=0,screenHeight=0,gravity=1000,exiting=false,characters=[],splitLimit=0,makeCharacter=null;
  const finish=()=>{
   if(stopped)return;stopped=true;cancelAnimationFrame(frame);clearTimeout(timer);holidaySound?.stop();
   window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);
@@ -392,7 +418,13 @@ function launchHoliday(holidaySound){
   // Limit movement updates to about 30 fps, with no layout reads in this loop.
   if(now-last>=30){
    const dt=Math.min(.08,(now-last)/1000);last=now;
-   const impacts=holidayPhysics(characters,maxX,maxY,gravity,dt,exiting);
+   const wallHits=!exiting&&characters.length<splitLimit?new Set():null;
+   const impacts=holidayPhysics(characters,maxX,maxY,gravity,dt,exiting,wallHits?c=>wallHits.add(c):null);
+   if(wallHits)for(const c of wallHits){
+    if(!holidayCanSplit(c,now,characters.length,splitLimit))continue;
+    const child=holidaySplitChild(c,makeCharacter(),now,maxX,maxY,diameter);
+    characters.push(child);layer.dataset.splits=String(Number(layer.dataset.splits||0)+1);
+   }
    if(impacts&&holidaySound?.hit(impacts,now))layer.dataset.soundHits=String(Number(layer.dataset.soundHits||0)+1);
    for(const c of characters)c.el.style.transform=holidayTransform(c);
    if(exiting){characters=characters.filter(c=>{if(c.y>=screenHeight){c.el.remove();return false}return true});if(!characters.length){finish();return}}
@@ -405,7 +437,7 @@ function launchHoliday(holidaySound){
   if(stopped||document.hidden||!holidayActive()||!motionOn){finish();return}
   layer=document.createElement("div");layer.id="holiday-bounce";layer.setAttribute("aria-hidden","true");
   const compact=liteMotion||window.innerWidth<650;
-  const makeCharacter=()=>{
+  makeCharacter=()=>{
    const el=source.cloneNode(false);el.alt="";el.draggable=false;el.className="holiday-character";layer.append(el);
    const speed=(compact?215:310)+Math.random()*(compact?185:240);
    return {el,x:0,y:0,vx:(Math.random()<.5?-1:1)*speed,vy:(Math.random()-.5)*650,bounceHeight:.34+Math.random()*.38};
@@ -413,6 +445,7 @@ function launchHoliday(holidaySound){
   characters.push(makeCharacter());document.body.append(layer);measure();
   // Retain the original counts on normal screens and reduce density in tiny viewports.
   const rect=layer.getBoundingClientRect(),count=Math.max(2,Math.min(compact?14:30,Math.floor(rect.width*rect.height*.32/Math.max(1,diameter*diameter))));
+  splitLimit=holidaySplitLimit(count,compact);
   while(characters.length<count)characters.push(makeCharacter());
   // Choose separated starting points instead of dropping all the marbles onto each other.
   const placed=[];

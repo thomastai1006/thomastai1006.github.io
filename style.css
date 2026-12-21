@@ -898,3 +898,10 @@ html.skill-transitioning::view-transition-group(skill-cpu){z-index:4}
  .holiday-loading-lights{top:calc(var(--safe-top) + 16px)}
 }
 @media(max-height:470px){.holiday-season .welcome-panel{padding:12px;gap:7px}.holiday-loading-lights{top:calc(var(--safe-top) + 3px)}.holiday-season .welcome-panel::before{width:45px}}
+
+/* The first visit's actionable focus ring stays visible until playback starts. */
+body:not(.welcome-open) .bgm-first-play:not(.bgm-collapsed) #bgm-toggle:not(:disabled){outline:2px solid #ffd36a;outline-offset:3px;box-shadow:0 0 0 6px rgb(255 211 106 / .19),0 0 18px rgb(255 211 106 / .36);position:relative;z-index:1}
+body:not(.welcome-open) .bgm-first-play .bgm-status{color:var(--text);font-weight:700}
+body.motion-on:not(.motion-lite):not(.welcome-open) .bgm-first-play:not(.bgm-collapsed) #bgm-toggle:not(:disabled){animation:bgm-focus-pulse 1.25s ease-in-out 3}
+@keyframes bgm-focus-pulse{0%,100%{box-shadow:0 0 0 5px rgb(255 211 106 / .18),0 0 12px rgb(255 211 106 / .34)}50%{box-shadow:0 0 0 7px rgb(255 211 106 / .3),0 0 25px rgb(255 211 106 / .58)}}
+body.light:not(.welcome-open) .bgm-first-play:not(.bgm-collapsed) #bgm-toggle:not(:disabled){outline-color:#996100}
