@@ -117,6 +117,9 @@ function updateBannerParallax(){
 const player=document.querySelector("#bgm-player"),musicTitle=document.querySelector("#bgm-title"),musicStatus=document.querySelector("#bgm-status"),musicVolume=document.querySelector("#bgm-volume"),volumeValue=document.querySelector("#bgm-volume-value"),prevSong=document.querySelector("#bgm-prev"),nextSong=document.querySelector("#bgm-next"),minimizePlayer=document.querySelector("#bgm-minimize");
 const playShape='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>',pauseShape='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>';
 let musicTracks=[],musicQueue=[],musicHistory=[],musicCursor=-1,musicNotice="",musicContext=null,musicGain=null,musicSrc="",musicAttempt=0,musicNeedsGesture=false;
+const HOLIDAY_TRACK={src:"/holiday-theme.mp3",name:"PADORU PADORU"};
+let holidayMusicState="idle",holidayMusicTimer=0;
+function holidayMusicLocked(){return holidayMusicState==="pending"||holidayMusicState==="active"}
 const iosAudio=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function musicPreference(){try{return localStorage.getItem("orbit-bgm")||""}catch{return ""}}
 function setMusicPreference(value){try{localStorage.setItem("orbit-bgm",value)}catch{}}
@@ -133,17 +136,18 @@ musicVolume.value=String(getMusicVolume());applyMusicVolume();
 function songName(row){return String(row?.name||"").replace(/\.(mp3|m4a)$/i,"")||"BGM"}
 function getTracks(){return Array.isArray(presentation.tracks)?presentation.tracks:presentation.bgm?.src?[presentation.bgm]:[]}
 function syncMusicButton(){
- const row=musicTracks.find(t=>t.src===musicSrc),empty=!musicTracks.length,playing=!music.paused&&!music.ended&&!empty;
+ const locked=holidayMusicLocked(),row=locked?HOLIDAY_TRACK:musicTracks.find(t=>t.src===musicSrc),empty=!locked&&!musicTracks.length,playing=!music.paused&&!music.ended&&!empty;
  player.hidden=location.pathname.startsWith("/admin");
+ player.dataset.holidayMusic=locked?holidayMusicState:"off";
  player.classList.toggle("bgm-playing",playing);
  musicTitle.textContent=row?songName(row):"尚未設定歌曲";musicTitle.title=musicTitle.textContent;
  musicToggle.innerHTML=playing?pauseShape:playShape;musicToggle.setAttribute("aria-label",playing?"暫停背景音樂":"播放背景音樂");musicToggle.title=playing?"暫停背景音樂":"播放背景音樂";musicToggle.setAttribute("aria-pressed",String(playing));
- musicStatus.textContent=empty?"尚無歌曲":musicNotice||(playing?(Number(musicVolume.value)===0?"音量 0%":"隨機播放中"):"已暫停");
- musicToggle.disabled=empty;prevSong.disabled=nextSong.disabled=musicTracks.length<2;musicVolume.disabled=empty;
+ musicStatus.textContent=empty?"尚無歌曲":musicNotice||(holidayMusicState==="pending"?"聖誕限定 · 等待開場":locked?(playing?"聖誕限定 · 優先播放":"聖誕限定 · 已暫停"):(playing?(Number(musicVolume.value)===0?"音量 0%":"隨機播放中"):"已暫停"));
+ musicToggle.disabled=empty||holidayMusicState==="pending";prevSong.disabled=nextSong.disabled=locked||musicTracks.length<2;musicVolume.disabled=empty;
 }
 function refillQueue(){musicQueue=musicTracks.map(t=>t.src);for(let i=musicQueue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[musicQueue[i],musicQueue[j]]=[musicQueue[j],musicQueue[i]]}if(musicQueue.length>1&&musicQueue[0]===musicSrc)[musicQueue[0],musicQueue[1]]=[musicQueue[1],musicQueue[0]]}
 function playMusic(gesture=false){
- if(!musicSrc)return;
+ if(!musicSrc||(holidayMusicLocked()&&(holidayMusicState!=="active"||musicSrc!==HOLIDAY_TRACK.src)))return;
  const attempt=++musicAttempt;musicNeedsGesture=false;applyMusicVolume(gesture);musicNotice="";
  // Calling play directly during the gesture preserves Safari user activation.
  music.play().catch(error=>{if(attempt!==musicAttempt)return;musicNeedsGesture=error?.name==="NotAllowedError";musicNotice=musicNeedsGesture?"點擊播放":"無法播放此歌曲";syncMusicButton()});
@@ -157,9 +161,9 @@ function resumeMusicOnFirstGesture(event){
 }
 document.addEventListener("click",resumeMusicOnFirstGesture);
 
-function selectSong(src,autoplay=false,gesture=false){if(!src)return;musicNotice="";if(musicSrc!==src){++musicAttempt;musicSrc=src;music.crossOrigin="anonymous";music.src=src}else{try{music.currentTime=0}catch{}}music.loop=false;syncMusicButton();if(autoplay)playMusic(gesture)}
+function selectSong(src,autoplay=false,gesture=false){if(!src||(holidayMusicLocked()&&src!==HOLIDAY_TRACK.src))return;musicNotice="";if(musicSrc!==src){++musicAttempt;musicSrc=src;music.crossOrigin="anonymous";music.src=src}else{try{music.currentTime=0}catch{}}music.loop=false;syncMusicButton();if(autoplay)playMusic(gesture)}
 function stepMusic(direction=1,gesture=false,autoplay=true){
- if(!musicTracks.length)return;
+ if(holidayMusicLocked()||!musicTracks.length)return;
  if(direction<0&&musicCursor>0){selectSong(musicHistory[--musicCursor],autoplay,gesture);return}
  if(direction>0&&musicCursor+1<musicHistory.length){selectSong(musicHistory[++musicCursor],autoplay,gesture);return}
  if(!musicQueue.length)refillQueue();
@@ -167,10 +171,36 @@ function stepMusic(direction=1,gesture=false,autoplay=true){
  const src=musicQueue.shift();if(!src)return;
  musicHistory=musicHistory.slice(0,musicCursor+1);musicHistory.push(src);if(musicHistory.length>100)musicHistory.shift();musicCursor=musicHistory.length-1;selectSong(src,autoplay,gesture);
 }
+// Reserve the special song before the CMS can select an ordinary BGM.
+function reserveHolidayMusic(){
+ if(holidayMusicState!=="idle"||!holidayActive()||!motionOn||location.pathname.startsWith("/admin"))return;
+ holidayMusicState="pending";selectSong(HOLIDAY_TRACK.src,false);syncMusicButton();
+ holidayMusicTimer=setTimeout(finishHolidayMusic,Math.max(0,HOLIDAY_END-Date.now()));
+}
+function beginHolidayMusic(){
+ if(holidayMusicState!=="pending")return;
+ if(!holidayActive()){finishHolidayMusic();return}
+ holidayMusicState="active";syncMusicButton();
+ if(musicPreference()!=="off")playMusic(false);
+}
+function finishHolidayMusic(){
+ if(!holidayMusicLocked())return;
+ clearTimeout(holidayMusicTimer);holidayMusicTimer=0;holidayMusicState="done";
+ ++musicAttempt;musicNeedsGesture=false;musicNotice="";music.pause();musicSrc="";music.removeAttribute("src");music.load();
+ musicQueue=[];musicHistory=[];musicCursor=-1;
+ if(musicTracks.length)stepMusic(1,false,musicPreference()!=="off");
+ else syncMusicButton();
+}
+function cancelPendingHolidayMusic(){if(holidayMusicState==="pending")finishHolidayMusic()}
+function musicTrackEnded(){
+ if(holidayMusicLocked()){if(holidayMusicState==="active"&&musicSrc===HOLIDAY_TRACK.src&&music.ended)finishHolidayMusic();return}
+ stepMusic(1);
+}
 function configurePresentation(){
  if(location.pathname.startsWith("/admin"))return;
  const next=getTracks(),changed=JSON.stringify(next)!==JSON.stringify(musicTracks);
  if(changed){musicTracks=next;musicQueue=[];musicHistory=[];musicCursor=-1;
+  if(holidayMusicLocked()){syncMusicButton();return}
   if(!musicTracks.length){++musicAttempt;music.pause();musicSrc="";music.removeAttribute("src");music.load()}
   else if(!musicTracks.some(row=>row.src===musicSrc)){stepMusic(1,false,musicPreference()!=="off")}
   else{musicHistory=[musicSrc];musicCursor=0;refillQueue();musicQueue=musicQueue.filter(src=>src!==musicSrc)}
@@ -233,10 +263,10 @@ prevSong.addEventListener("click",()=>{setMusicPreference("on");stepMusic(-1,tru
 nextSong.addEventListener("click",()=>{setMusicPreference("on");stepMusic(1,true)});
 musicVolume.addEventListener("input",()=>{try{localStorage.setItem("orbit-bgm-volume",musicVolume.value)}catch{}applyMusicVolume(true);syncMusicButton()});
 minimizePlayer.addEventListener("click",()=>{const collapsed=player.classList.toggle("bgm-collapsed");minimizePlayer.setAttribute("aria-expanded",String(!collapsed));minimizePlayer.setAttribute("aria-label",collapsed?"展開播放器":"收合播放器");minimizePlayer.title=collapsed?"展開播放器":"收合播放器";minimizePlayer.firstElementChild.textContent=collapsed?"+":"−"});
-music.addEventListener("playing",()=>{musicNeedsGesture=false;musicNotice="";syncMusicButton()});music.addEventListener("play",syncMusicButton);music.addEventListener("pause",syncMusicButton);music.addEventListener("ended",()=>stepMusic(1));music.addEventListener("error",()=>{if(!musicSrc)return;musicNotice="無法播放此歌曲";syncMusicButton()});
+music.addEventListener("playing",()=>{musicNeedsGesture=false;musicNotice="";syncMusicButton()});music.addEventListener("play",syncMusicButton);music.addEventListener("pause",syncMusicButton);music.addEventListener("ended",musicTrackEnded);music.addEventListener("error",()=>{if(!musicSrc)return;musicNotice=holidayMusicLocked()?"聖誕歌曲無法播放，請重新整理":"無法播放此歌曲";syncMusicButton()});
 
 // Limited Christmas event: expiry is absolute Taipei time, not per visitor.
-const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=20000,HOLIDAY_SOUND_CHANCE=.035;
+const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=30000,HOLIDAY_SOUND_CHANCE=.035;
 function holidayActive(now=Date.now()){return now<HOLIDAY_END}
 function holidayBounceAxis(position,velocity,limit,dt){
  if(limit<=0)return [0,velocity];
@@ -300,13 +330,14 @@ function createHolidaySound(){
 }
 let holidayQueued=false,holidayObserver=null,holidayCleanup=null;
 function queueHoliday(){
- if(holidayQueued||!holidayActive()||!motionOn||location.pathname.startsWith("/admin"))return;
+ if(holidayQueued)return;
+ if(!holidayActive()||!motionOn||location.pathname.startsWith("/admin")){cancelPendingHolidayMusic();return}
  holidayQueued=true;const holidaySound=createHolidaySound();
  function disconnect(){holidayObserver?.disconnect();holidayObserver=null;document.removeEventListener("visibilitychange",ready)}
  function ready(){
-  if(!holidayActive()||!motionOn){disconnect();holidaySound?.stop();return}
+  if(!holidayActive()||!motionOn){disconnect();holidaySound?.stop();cancelPendingHolidayMusic();return}
   if(document.hidden||!welcome.hidden)return;
-  disconnect();launchHoliday(holidaySound);
+  disconnect();beginHolidayMusic();launchHoliday(holidaySound);
  }
  holidayObserver=new MutationObserver(ready);holidayObserver.observe(welcome,{attributes:true,attributeFilter:["hidden"]});
  document.addEventListener("visibilitychange",ready);ready();
@@ -386,7 +417,7 @@ function friendApplication(){return '<section class="friend-application" aria-la
 async function copyFriendTemplate(){const field=document.querySelector("#friend-template"),status=document.querySelector("#friend-copy-status");if(!field||!status)return;try{await navigator.clipboard.writeText(field.value);status.textContent="已複製"}catch{field.focus();field.select();field.setSelectionRange(0,field.value.length);status.textContent="已選取，請手動複製"}}
 function friends(){return head("FRIENDS","友站連結","收藏值得探索的個人網站，與更多創作者相遇。")+cmsManageLink("friends","友站")+'<h2 class="friend-list-heading">友站清單</h2>'+(friendSites.length?'<div class="friends-grid">'+friendSites.map(f=>'<a class="panel friend-card" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+(f.image?'<div class="friend-cover"><img src="'+esc(f.image)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-friend-image></div>':'')+'<div><h2>'+esc(f.name)+'</h2><p class="meta">'+esc(linkDomain(f.url))+'</p></div><span class="friend-arrow" aria-hidden="true">↗</span>'+(f.description?'<p class="friend-description">'+esc(f.description)+'</p>':"")+'</a>').join("")+'</div>':cmsEmpty("目前沒有友站"))+friendApplication()}
 function experience(){return head("EXPERIENCE","經歷","記錄我的參賽、活動、獲獎與學習歷程。")+cmsManageLink("experiences","經歷")+(experiences.length?'<div class="experience-list">'+experiences.map(item=>'<article class="panel experience-entry"><div class="experience-meta">'+(item.period?'<span class="experience-period">'+esc(item.period)+'</span>':"")+(item.category?'<span class="tag">'+esc(item.category)+'</span>':"")+'</div><h2>'+esc(item.title)+'</h2>'+(item.details?'<p class="experience-details">'+esc(item.details)+'</p>':"")+'</article>').join("")+'</div>':cmsEmpty("尚未新增經歷"))}
-async function loadCms(){try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();queueHoliday();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));refreshHomeCards();observeReveals()}}else if(["blog","friends","experience","skills","thanks"].includes(page)){if(page==="skills"&&(currentPageTransition||currentSkillFlight)){const pending=currentPageTransition?.finished||currentSkillFlight?.flight.finished;pending?.catch(()=>{}).finally(()=>{if((location.hash.slice(1)||"home").split("/")[0]==="skills")render(true)})}else render(true)}}
+async function loadCms(){reserveHolidayMusic();try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();queueHoliday();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));refreshHomeCards();observeReveals()}}else if(["blog","friends","experience","skills","thanks"].includes(page)){if(page==="skills"&&(currentPageTransition||currentSkillFlight)){const pending=currentPageTransition?.finished||currentSkillFlight?.flight.finished;pending?.catch(()=>{}).finally(()=>{if((location.hash.slice(1)||"home").split("/")[0]==="skills")render(true)})}else render(true)}}
 function thanks(){return '<div class="page-head"><p class="eyebrow">SPECIAL THANKS</p><h1>特別感謝</h1></div>'+cmsManageLink("thanks","特別感謝")+(thanksCards.length?'<div class="thanks-grid">'+thanksCards.map(item=>'<article class="panel thanks-card"><div class="thanks-photo">'+(item.image?'<img src="'+esc(item.image)+'" alt="'+esc(item.title)+'" loading="lazy" decoding="async">':'<span>照片待新增</span>')+'</div><div class="thanks-copy"><h2>'+esc(item.title)+'</h2><p>'+esc(item.body)+'</p></div></article>').join("")+'</div>':cmsEmpty("尚未新增特別感謝"))}
 function guestbook(){return head("GUESTBOOK","留言區","想打聲招呼、分享想法或交流作品？歡迎在這裡留言。")+'<div id="guestbook-content" aria-live="polite"><div class="panel empty"><p>正在載入留言…</p></div></div>'}
 function commentList(comments){return comments.length?comments.map(row=>'<article class="panel guest-comment"><div class="guest-comment-head"><strong><span class="comment-avatar" aria-hidden="true">'+esc(Array.from(row.name)[0]||"?")+'</span>'+esc(row.name)+'</strong><time datetime="'+esc(row.createdAt)+'">'+esc(formatTime(row.createdAt))+'</time></div><p>'+esc(row.message)+'</p></article>').join(""):'<div class="panel empty"><p>目前還沒有留言，歡迎成為第一位留言的人。</p></div>'}
