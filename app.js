@@ -244,6 +244,37 @@ function holidayBounceAxis(position,velocity,limit,dt){
  while(next<0||next>limit){if(next<0){next=-next;velocity=Math.abs(velocity)}else{next=2*limit-next;velocity=-Math.abs(velocity)}}
  return [next,velocity];
 }
+// Equal-mass elastic collisions, using a circular hitbox for each cutout.
+function holidayCollide(a,b,diameter){
+ let dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
+ if(distance>=diameter)return false;
+ // Coincident centres can happen if the viewport shrinks.
+ if(distance<1e-6){dx=1;dy=0}else{dx/=distance;dy/=distance}
+ const correction=(diameter-distance)/2+.01;
+ a.x-=dx*correction;a.y-=dy*correction;b.x+=dx*correction;b.y+=dy*correction;
+ const approach=(a.vx-b.vx)*dx+(a.vy-b.vy)*dy;
+ if(approach>0){a.vx-=approach*dx;a.vy-=approach*dy;b.vx+=approach*dx;b.vy+=approach*dy}
+ return true;
+}
+function holidayWall(c,maxX,maxY){
+ if(c.x<0){c.x=0;c.vx=Math.abs(c.vx)}else if(c.x>maxX){c.x=maxX;c.vx=-Math.abs(c.vx)}
+ if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)}else if(c.y>maxY){c.y=maxY;c.vy=-Math.abs(c.vy)}
+}
+function holidayPhysics(characters,maxX,maxY,diameter,dt){
+ // Substep fast motion so the characters cannot jump through one another.
+ const steps=Math.max(1,Math.ceil(dt*120)),step=dt/steps;
+ for(let k=0;k<steps;k++){
+  for(const c of characters){
+   [c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);
+   [c.y,c.vy]=holidayBounceAxis(c.y,c.vy,maxY,step);
+  }
+  // A second pass resolves clusters near a wall without losing momentum.
+  for(let pass=0;pass<2;pass++){
+   for(let i=0;i<characters.length;i++)for(let j=i+1;j<characters.length;j++)holidayCollide(characters[i],characters[j],diameter);
+   for(const c of characters)holidayWall(c,maxX,maxY);
+  }
+ }
+}
 let holidayQueued=false,holidayObserver=null,holidayCleanup=null;
 function queueHoliday(){
  if(holidayQueued||!holidayActive()||!motionOn||location.pathname.startsWith("/admin"))return;
@@ -260,7 +291,7 @@ function queueHoliday(){
 function stopHoliday(){holidayCleanup?.()}
 function launchHoliday(){
  if(!holidayActive()||!motionOn)return;
- const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,characters=[];
+ const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,diameter=0,characters=[];
  const finish=()=>{
   if(stopped)return;stopped=true;cancelAnimationFrame(frame);clearTimeout(timer);
   window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);
@@ -271,7 +302,7 @@ function launchHoliday(){
  function measure(){
   if(!layer||!characters.length)return;
   const bounds=layer.getBoundingClientRect(),size=characters[0].el.getBoundingClientRect();
-  maxX=Math.max(0,bounds.width-size.width);maxY=Math.max(0,bounds.height-size.height);
+  maxX=Math.max(0,bounds.width-size.width);maxY=Math.max(0,bounds.height-size.height);diameter=Math.min(size.width,size.height)*.96;
   for(const c of characters){c.x=Math.min(maxX,Math.max(0,c.x));c.y=Math.min(maxY,Math.max(0,c.y));c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)"}
  }
  function tick(now){
@@ -280,7 +311,8 @@ function launchHoliday(){
   // Limit movement updates to about 30 fps, with no layout reads in this loop.
   if(now-last>=30){
    const dt=Math.min(.08,(now-last)/1000);last=now;
-   for(const c of characters){[c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,dt);[c.y,c.vy]=holidayBounceAxis(c.y,c.vy,maxY,dt);c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)"}
+   holidayPhysics(characters,maxX,maxY,diameter,dt);
+   for(const c of characters)c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)";
    if(now-start>=HOLIDAY_DURATION-450)layer.classList.add("holiday-fade");
   }
   frame=requestAnimationFrame(tick);
@@ -290,14 +322,28 @@ function launchHoliday(){
   clearTimeout(timer);
   if(stopped||document.hidden||!holidayActive()||!motionOn){finish();return}
   layer=document.createElement("div");layer.id="holiday-bounce";layer.setAttribute("aria-hidden","true");
-  const compact=liteMotion||window.innerWidth<650,count=compact?14:30;
-  for(let n=0;n<count;n++){
+  const compact=liteMotion||window.innerWidth<650;
+  const makeCharacter=()=>{
    const el=source.cloneNode(false);el.alt="";el.draggable=false;el.className="holiday-character";layer.append(el);
-   const speed=(compact?85:125)+Math.random()*(compact?85:130),angle=(.3+Math.random()*.95)*(Math.random()<.5?-1:1)+(Math.random()<.5?Math.PI:0);
-   characters.push({el,x:0,y:0,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed});
+   // Roughly 2.4x the previous speed; equal mass impacts exchange momentum.
+   const speed=(compact?215:310)+Math.random()*(compact?185:240),angle=Math.random()*Math.PI*2;
+   return {el,x:0,y:0,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed};
+  };
+  characters.push(makeCharacter());document.body.append(layer);measure();
+  // Retain the original counts on normal screens and reduce density in tiny viewports.
+  const rect=layer.getBoundingClientRect(),count=Math.max(2,Math.min(compact?14:30,Math.floor(rect.width*rect.height*.32/Math.max(1,diameter*diameter))));
+  while(characters.length<count)characters.push(makeCharacter());
+  // Choose separated starting points instead of dropping all the marbles onto each other.
+  const placed=[];
+  for(const c of characters){
+   let bestGap=-Infinity,bestX=0,bestY=0;
+   for(let tryIndex=0;tryIndex<65;tryIndex++){
+    const x=Math.random()*maxX,y=Math.random()*maxY,gap=placed.reduce((min,p)=>Math.min(min,Math.hypot(p.x-x,p.y-y)),Infinity);
+    if(gap>bestGap){bestGap=gap;bestX=x;bestY=y}
+    if(gap>=diameter+3)break;
+   }
+   c.x=bestX;c.y=bestY;placed.push(c);c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)";
   }
-  document.body.append(layer);measure();
-  for(const c of characters){c.x=Math.random()*maxX;c.y=Math.random()*maxY;c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)"}
   window.addEventListener("resize",measure,{passive:true});window.visualViewport?.addEventListener("resize",measure,{passive:true});
   document.addEventListener("visibilitychange",visibility);
   start=last=performance.now();timer=setTimeout(finish,Math.min(HOLIDAY_DURATION,HOLIDAY_END-Date.now()));
