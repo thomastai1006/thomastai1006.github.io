@@ -824,3 +824,23 @@ html.skill-transitioning::view-transition-group(skill-cpu){z-index:4}
 .thanks-copy p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.8;color:var(--sub)}
 #cms-thanks input[type="checkbox"]{width:auto;accent-color:var(--accent)}
 @media(max-width:640px){.thanks-copy{padding:20px}.thanks-grid{grid-template-columns:1fr}}
+
+/* Home sidebar: fixed-height achievement card and editable news. */
+.achievement-panel{display:grid;grid-template-rows:auto minmax(0,1fr) 16px;gap:14px;height:219px;min-width:0;overflow:hidden}
+.achievement-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.achievement-head h2{font-size:23px;margin:0}
+.achievement-pause{font-size:13px;padding:5px 11px;min-height:30px;white-space:nowrap}
+.achievement-display{min-height:0;overflow:auto;scrollbar-width:thin;padding-right:4px;outline-offset:2px}
+.achievement-slide h3{margin:0 0 8px;font-size:19px;line-height:1.45;color:var(--accent);overflow-wrap:anywhere}
+.achievement-slide p,.news-panel p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;color:var(--sub)}
+.achievement-footer{display:flex;align-items:center;gap:10px;font:600 12px var(--mono);color:var(--muted)}
+.achievement-progress{height:3px;flex:1;border-radius:9px;background:var(--line);overflow:hidden}
+.achievement-progress i{width:var(--achievement-progress);height:100%;display:block;background:var(--accent);transition:width .35s ease}
+.motion-on .achievement-slide{animation:achievement-in .35s ease both}
+@keyframes achievement-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.news-panel h2.status{margin:0 0 12px;font-weight:600}
+.news-panel h3{margin:0 0 9px;overflow-wrap:anywhere}
+#news-admin{scroll-margin-top:100px}
+.friend-list-heading{margin-top:0}
+.friends-grid+.friend-application,.friend-list-heading+.panel+.friend-application{margin-top:28px}
+@media(max-width:640px){.achievement-panel{height:215px}}
