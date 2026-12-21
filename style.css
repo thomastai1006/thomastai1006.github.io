@@ -204,7 +204,7 @@ body.light .ambient canvas{opacity:.64}
 .hardware-detail-field,.hardware-form .link-form-actions{grid-column:1/-1}
 .admin-link-info p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:640px){.hardware-grid{grid-template-columns:1fr;gap:12px}.hardware-card{padding:18px 20px;min-height:144px}.hardware-top{margin-bottom:16px}.hardware-icon{width:52px;height:52px}.hardware-spec{gap:15px}.hardware-form{grid-template-columns:1fr}}
-@media(min-width:641px) and (max-width:1260px){header{height:76px;padding:0 5vw;gap:14px}.brand{margin-right:auto}.menu{display:grid}nav{display:none;position:absolute;top:75px;left:0;right:0;padding:12px 5vw;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap;gap:4px}header.open nav{display:flex}}
+@media(min-width:641px) and (max-width:1440px){header{height:76px;padding:0 5vw;gap:14px}.brand{margin-right:auto}.menu{display:grid}nav{display:none;position:absolute;top:75px;left:0;right:0;padding:12px 5vw;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap;gap:4px}header.open nav{display:flex}}
 @media(max-width:390px){header{gap:7px;padding:0 4vw}.brand{gap:7px;font-size:20px}.brandmark{width:33px;height:33px}.icon-btn{width:34px;height:34px}.admin-link{padding:6px 8px}}
 
 /* Grouped device inventories — individual machines with their own specification lists. */
@@ -567,7 +567,7 @@ main{width:min(1210px,calc(100% - max(10vw,calc(var(--safe-left) + var(--safe-ri
 .footer-inner{width:min(1210px,calc(100% - max(10vw,calc(var(--safe-left) + var(--safe-right) + 18px))))}
 #site-bgm{display:none}
 
-@media(max-width:1260px){
+@media(max-width:1440px){
  header nav{top:calc(100% + 6px);left:0;right:0;border:1px solid var(--line);border-radius:13px;max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 110px);overflow:auto;padding:12px;box-shadow:var(--shadow)}
  header.header-floating nav a{padding:8px 10px}
 }
@@ -812,3 +812,15 @@ html.skill-transitioning .skill-core-wrap,html.skill-flying .skill-core-wrap{ani
 html.skill-transitioning::view-transition-group(skill-cpu){z-index:4}
 .skill-flight{position:fixed!important;z-index:99!important;margin:0!important;transform-origin:top left!important;translate:none!important;scale:none!important;animation:none!important;transition:none!important;pointer-events:none!important;view-transition-name:none!important}
 .skill-flight *{animation:none!important;transition:none!important}
+
+/* Special thanks: a single independent card, with room for future additions. */
+.thanks-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),520px));gap:22px;align-items:start}
+.thanks-card{padding:0;overflow:hidden;min-width:0}
+.thanks-photo{aspect-ratio:16 / 10;background:var(--bg);border-bottom:1px solid var(--line);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
+.thanks-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.thanks-photo span{font-size:14px;letter-spacing:.08em}
+.thanks-copy{padding:24px}
+.thanks-copy h2{margin:0 0 12px;overflow-wrap:anywhere;font-size:24px}
+.thanks-copy p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.8;color:var(--sub)}
+#cms-thanks input[type="checkbox"]{width:auto;accent-color:var(--accent)}
+@media(max-width:640px){.thanks-copy{padding:20px}.thanks-grid{grid-template-columns:1fr}}
