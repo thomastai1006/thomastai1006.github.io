@@ -126,10 +126,17 @@ function configurePresentation(){
   else if(!musicTracks.some(row=>row.src===musicSrc)){stepMusic(1,false,musicPreference()!=="off")}
   else{musicHistory=[musicSrc];musicCursor=0;refillQueue();musicQueue=musicQueue.filter(src=>src!==musicSrc)}
  }
- syncMusicButton();showWelcome();
+ syncMusicButton();
 }
 function stopWelcomeMedia(){welcomePlayer?.stop();welcomePlayer=null;welcomeAbort?.abort();welcomeAbort=null}
-function closeWelcome(){clearTimeout(welcomeTimer);stopWelcomeMedia();if(welcome.hidden||welcome.classList.contains("welcome-leaving"))return;welcome.classList.add("welcome-leaving");setTimeout(()=>{welcome.hidden=true;welcome.classList.remove("welcome-leaving");document.body.classList.remove("welcome-open");document.querySelector("#welcome-visual").replaceChildren();syncVisualActivity()},motionOn?340:0)}
+function closeWelcome(immediate=false){
+ clearTimeout(welcomeTimer);stopWelcomeMedia();if(welcome.hidden)return;
+ const finish=()=>{welcome.hidden=true;welcome.classList.remove("welcome-leaving");document.body.classList.remove("welcome-open");document.querySelector("#welcome-visual").replaceChildren();syncVisualActivity()};
+ if(immediate===true){finish();return}
+ if(welcome.classList.contains("welcome-leaving"))return;
+ welcome.classList.add("welcome-leaving");setTimeout(finish,motionOn?340:0)
+}
+function dismissWelcomeForNavigation(){welcomeStarted=true;closeWelcome(true)}
 function showWelcome({preview=false}={}){
  // Normal navigation plays once per document. The admin can explicitly replay.
  if(!welcome.hidden||(!preview&&(welcomeStarted||location.pathname.startsWith("/admin"))))return;
@@ -189,7 +196,7 @@ function friendApplication(){return '<section class="friend-application" aria-la
 async function copyFriendTemplate(){const field=document.querySelector("#friend-template"),status=document.querySelector("#friend-copy-status");if(!field||!status)return;try{await navigator.clipboard.writeText(field.value);status.textContent="已複製"}catch{field.focus();field.select();field.setSelectionRange(0,field.value.length);status.textContent="已選取，請手動複製"}}
 function friends(){return head("FRIENDS","友站連結","收藏值得探索的個人網站，與更多創作者相遇。")+cmsManageLink("friends","友站")+friendApplication()+'<h2 class="friend-list-heading">友站清單</h2>'+(friendSites.length?'<div class="friends-grid">'+friendSites.map(f=>'<a class="panel friend-card" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+(f.image?'<div class="friend-cover"><img src="'+esc(f.image)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-friend-image></div>':'')+'<div><h2>'+esc(f.name)+'</h2><p class="meta">'+esc(linkDomain(f.url))+'</p></div><span class="friend-arrow" aria-hidden="true">↗</span>'+(f.description?'<p class="friend-description">'+esc(f.description)+'</p>':"")+'</a>').join("")+'</div>':cmsEmpty("目前沒有友站"))}
 function experience(){return head("EXPERIENCE","經歷","記錄我的參賽、活動、獲獎與學習歷程。")+cmsManageLink("experiences","經歷")+(experiences.length?'<div class="experience-list">'+experiences.map(item=>'<article class="panel experience-entry"><div class="experience-meta">'+(item.period?'<span class="experience-period">'+esc(item.period)+'</span>':"")+(item.category?'<span class="tag">'+esc(item.category)+'</span>':"")+'</div><h2>'+esc(item.title)+'</h2>'+(item.details?'<p class="experience-details">'+esc(item.details)+'</p>':"")+'</article>').join("")+'</div>':cmsEmpty("尚未新增經歷"))}
-async function loadCms(){try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。";showWelcome()}if(location.pathname==="/admin")return;const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));observeReveals()}}else if(["blog","friends","experience","skills"].includes(page))render(true)}
+async function loadCms(){try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));observeReveals()}}else if(["blog","friends","experience","skills"].includes(page))render(true)}
 function guestbook(){return head("GUESTBOOK","留言區","想打聲招呼、分享想法或交流作品？歡迎在這裡留言。")+'<div id="guestbook-content" aria-live="polite"><div class="panel empty"><p>正在載入留言…</p></div></div>'}
 function commentList(comments){return comments.length?comments.map(row=>'<article class="panel guest-comment"><div class="guest-comment-head"><strong><span class="comment-avatar" aria-hidden="true">'+esc(Array.from(row.name)[0]||"?")+'</span>'+esc(row.name)+'</strong><time datetime="'+esc(row.createdAt)+'">'+esc(formatTime(row.createdAt))+'</time></div><p>'+esc(row.message)+'</p></article>').join(""):'<div class="panel empty"><p>目前還沒有留言，歡迎成為第一位留言的人。</p></div>'}
 async function loadGuestbook(){
@@ -598,6 +605,7 @@ dialog.addEventListener("click",event=>{const target=event.target.closest("[data
 let currentPageTransition=null,returningSkill=false;
 function changePage(){
  if(location.pathname==="/admin"&&document.querySelector(".admin-shell")){document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start",behavior:"instant"});return}
+ dismissWelcomeForNavigation();
  const wasHome=!!content.querySelector(".skill-entry"),wasSkill=!!content.querySelector(".skill-network"),next=(location.hash.slice(1)||"home").split("/")[0];
  const special=(wasHome&&next==="skills")||(wasSkill&&next==="home");returningSkill=wasSkill&&next==="home";
  if(motionOn&&!liteMotion&&typeof document.startViewTransition==="function"){
@@ -759,4 +767,4 @@ window.addEventListener("scroll",queueProgress,{passive:true});
 if("ResizeObserver" in window){new ResizeObserver(queueProgress).observe(document.body);new ResizeObserver(positionTopButton).observe(document.querySelector("#bgm-player"))}
 positionTopButton();
 setMotion();
-document.querySelector("#year").textContent=new Date().getFullYear();theme.addEventListener("click",()=>drawSkillNetwork(performance.now()));window.addEventListener("hashchange",changePage);render();loadPortfolio();if(location.pathname!=="/admin")loadCms();
+document.querySelector("#year").textContent=new Date().getFullYear();theme.addEventListener("click",()=>drawSkillNetwork(performance.now()));window.addEventListener("hashchange",changePage);window.addEventListener("pageshow",event=>{if(event.persisted)dismissWelcomeForNavigation()});render();loadPortfolio();if(location.pathname!=="/admin")loadCms();
