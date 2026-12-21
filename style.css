@@ -849,7 +849,6 @@ html.skill-transitioning::view-transition-group(skill-cpu){z-index:4}
 @media(max-width:640px){.achievement-panel{height:215px}}
 
 /* Temporary Christmas sprites: no input interception, no reflow while moving. */
-#holiday-bounce{position:fixed;inset:0;z-index:85;overflow:hidden;pointer-events:none;opacity:1;transition:opacity .45s ease;contain:layout paint style}
-#holiday-bounce.holiday-fade{opacity:0}
+#holiday-bounce{position:fixed;inset:0;z-index:85;overflow:hidden;pointer-events:none;contain:layout paint style}
 .holiday-character{position:absolute;left:0;top:0;display:block;width:min(clamp(58px,8vw,116px),23vh);height:auto;aspect-ratio:1749/1911;object-fit:contain;pointer-events:none;user-select:none;will-change:transform}
 @media(max-width:650px){.holiday-character{width:min(clamp(48px,15vw,76px),23vh)}}

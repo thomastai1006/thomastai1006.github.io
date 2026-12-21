@@ -244,37 +244,26 @@ function holidayBounceAxis(position,velocity,limit,dt){
  while(next<0||next>limit){if(next<0){next=-next;velocity=Math.abs(velocity)}else{next=2*limit-next;velocity=-Math.abs(velocity)}}
  return [next,velocity];
 }
-// Equal-mass elastic collisions, using a circular hitbox for each cutout.
-function holidayCollide(a,b,diameter){
- let dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
- if(distance>=diameter)return false;
- // Coincident centres can happen if the viewport shrinks.
- if(distance<1e-6){dx=1;dy=0}else{dx/=distance;dy/=distance}
- const correction=(diameter-distance)/2+.01;
- a.x-=dx*correction;a.y-=dy*correction;b.x+=dx*correction;b.y+=dy*correction;
- const approach=(a.vx-b.vx)*dx+(a.vy-b.vy)*dy;
- if(approach>0){a.vx-=approach*dx;a.vy-=approach*dy;b.vx+=approach*dx;b.vy+=approach*dy}
- return true;
-}
-function holidayWall(c,maxX,maxY){
- if(c.x<0){c.x=0;c.vx=Math.abs(c.vx)}else if(c.x>maxX){c.x=maxX;c.vx=-Math.abs(c.vx)}
- if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)}else if(c.y>maxY){c.y=maxY;c.vy=-Math.abs(c.vy)}
-}
-function holidayPhysics(characters,maxX,maxY,diameter,dt){
- // Substep fast motion so the characters cannot jump through one another.
+// Gravity and elastic screen-edge collisions only; sprites can pass through each other.
+function holidayGravity(maxY){return Math.max(850,Math.min(1800,maxY*1.8))}
+function holidayPhysics(characters,maxX,maxY,gravity,dt,exiting=false){
  const steps=Math.max(1,Math.ceil(dt*120)),step=dt/steps;
- for(let k=0;k<steps;k++){
-  for(const c of characters){
-   [c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);
-   [c.y,c.vy]=holidayBounceAxis(c.y,c.vy,maxY,step);
-  }
-  // A second pass resolves clusters near a wall without losing momentum.
-  for(let pass=0;pass<2;pass++){
-   for(let i=0;i<characters.length;i++)for(let j=i+1;j<characters.length;j++)holidayCollide(characters[i],characters[j],diameter);
-   for(const c of characters)holidayWall(c,maxX,maxY);
+ for(let k=0;k<steps;k++)for(const c of characters){
+  [c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);
+  if(!exiting&&maxY<=0){c.y=0;c.vy=0;continue}
+  c.y+=c.vy*step+.5*gravity*step*step;c.vy+=gravity*step;
+  if(exiting)continue; // The floor is gone: fall completely outside the screen.
+  if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)*.9}
+  if(c.y>=maxY){
+   c.y=maxY;
+   // Maintain a playful minimum bounce height rather than eventually settling.
+   const rebound=Math.sqrt(2*gravity*maxY*c.bounceHeight);
+   c.vy=-Math.max(Math.abs(c.vy)*.82,rebound);
   }
  }
 }
+function holidayExit(characters){for(const c of characters)c.vy=Math.max(180,c.vy)}
+function holidayTransform(c){return "translate3d("+c.x+"px,"+c.y+"px,0) scaleX("+(c.vx<0?-1:1)+")"}
 let holidayQueued=false,holidayObserver=null,holidayCleanup=null;
 function queueHoliday(){
  if(holidayQueued||!holidayActive()||!motionOn||location.pathname.startsWith("/admin"))return;
@@ -291,7 +280,7 @@ function queueHoliday(){
 function stopHoliday(){holidayCleanup?.()}
 function launchHoliday(){
  if(!holidayActive()||!motionOn)return;
- const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,diameter=0,characters=[];
+ const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,diameter=0,screenHeight=0,gravity=1000,exiting=false,characters=[];
  const finish=()=>{
   if(stopped)return;stopped=true;cancelAnimationFrame(frame);clearTimeout(timer);
   window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);
@@ -302,18 +291,19 @@ function launchHoliday(){
  function measure(){
   if(!layer||!characters.length)return;
   const bounds=layer.getBoundingClientRect(),size=characters[0].el.getBoundingClientRect();
-  maxX=Math.max(0,bounds.width-size.width);maxY=Math.max(0,bounds.height-size.height);diameter=Math.min(size.width,size.height)*.96;
-  for(const c of characters){c.x=Math.min(maxX,Math.max(0,c.x));c.y=Math.min(maxY,Math.max(0,c.y));c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)"}
+  screenHeight=bounds.height;maxX=Math.max(0,bounds.width-size.width);maxY=Math.max(0,screenHeight-size.height);diameter=Math.min(size.width,size.height)*.96;gravity=holidayGravity(maxY);
+  for(const c of characters){c.x=Math.min(maxX,Math.max(0,c.x));if(!exiting)c.y=Math.min(maxY,Math.max(0,c.y));c.el.style.transform=holidayTransform(c)}
  }
  function tick(now){
   if(stopped)return;
-  if(!motionOn||!holidayActive()||now-start>=HOLIDAY_DURATION){finish();return}
+  if(!motionOn||!holidayActive()){finish();return}
+  if(!exiting&&now-start>=HOLIDAY_DURATION){exiting=true;layer.dataset.phase="exit";holidayExit(characters)}
   // Limit movement updates to about 30 fps, with no layout reads in this loop.
   if(now-last>=30){
    const dt=Math.min(.08,(now-last)/1000);last=now;
-   holidayPhysics(characters,maxX,maxY,diameter,dt);
-   for(const c of characters)c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)";
-   if(now-start>=HOLIDAY_DURATION-450)layer.classList.add("holiday-fade");
+   holidayPhysics(characters,maxX,maxY,gravity,dt,exiting);
+   for(const c of characters)c.el.style.transform=holidayTransform(c);
+   if(exiting){characters=characters.filter(c=>{if(c.y>=screenHeight){c.el.remove();return false}return true});if(!characters.length){finish();return}}
   }
   frame=requestAnimationFrame(tick);
  }
@@ -325,9 +315,8 @@ function launchHoliday(){
   const compact=liteMotion||window.innerWidth<650;
   const makeCharacter=()=>{
    const el=source.cloneNode(false);el.alt="";el.draggable=false;el.className="holiday-character";layer.append(el);
-   // Roughly 2.4x the previous speed; equal mass impacts exchange momentum.
-   const speed=(compact?215:310)+Math.random()*(compact?185:240),angle=Math.random()*Math.PI*2;
-   return {el,x:0,y:0,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed};
+   const speed=(compact?215:310)+Math.random()*(compact?185:240);
+   return {el,x:0,y:0,vx:(Math.random()<.5?-1:1)*speed,vy:(Math.random()-.5)*650,bounceHeight:.34+Math.random()*.38};
   };
   characters.push(makeCharacter());document.body.append(layer);measure();
   // Retain the original counts on normal screens and reduce density in tiny viewports.
@@ -342,11 +331,11 @@ function launchHoliday(){
     if(gap>bestGap){bestGap=gap;bestX=x;bestY=y}
     if(gap>=diameter+3)break;
    }
-   c.x=bestX;c.y=bestY;placed.push(c);c.el.style.transform="translate3d("+c.x+"px,"+c.y+"px,0)";
+   c.x=bestX;c.y=bestY;placed.push(c);c.el.style.transform=holidayTransform(c);
   }
   window.addEventListener("resize",measure,{passive:true});window.visualViewport?.addEventListener("resize",measure,{passive:true});
   document.addEventListener("visibilitychange",visibility);
-  start=last=performance.now();timer=setTimeout(finish,Math.min(HOLIDAY_DURATION,HOLIDAY_END-Date.now()));
+  start=last=performance.now();timer=setTimeout(finish,Math.min(HOLIDAY_DURATION+4000,HOLIDAY_END-Date.now()));
   frame=requestAnimationFrame(tick);
  };
  timer=setTimeout(finish,10000);source.src="/holiday-santa.png";
