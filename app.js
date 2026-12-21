@@ -236,7 +236,7 @@ minimizePlayer.addEventListener("click",()=>{const collapsed=player.classList.to
 music.addEventListener("playing",()=>{musicNeedsGesture=false;musicNotice="";syncMusicButton()});music.addEventListener("play",syncMusicButton);music.addEventListener("pause",syncMusicButton);music.addEventListener("ended",()=>stepMusic(1));music.addEventListener("error",()=>{if(!musicSrc)return;musicNotice="無法播放此歌曲";syncMusicButton()});
 
 // Limited Christmas event: expiry is absolute Taipei time, not per visitor.
-const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=20000;
+const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=20000,HOLIDAY_SOUND_CHANCE=.035;
 function holidayActive(now=Date.now()){return now<HOLIDAY_END}
 function holidayBounceAxis(position,velocity,limit,dt){
  if(limit<=0)return [0,velocity];
@@ -247,42 +247,76 @@ function holidayBounceAxis(position,velocity,limit,dt){
 // Gravity and elastic screen-edge collisions only; sprites can pass through each other.
 function holidayGravity(maxY){return Math.max(850,Math.min(1800,maxY*1.8))}
 function holidayPhysics(characters,maxX,maxY,gravity,dt,exiting=false){
- const steps=Math.max(1,Math.ceil(dt*120)),step=dt/steps;
+ const steps=Math.max(1,Math.ceil(dt*120)),step=dt/steps;let impacts=0;
  for(let k=0;k<steps;k++)for(const c of characters){
-  [c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);
+  const before=c.vx;[c.x,c.vx]=holidayBounceAxis(c.x,c.vx,maxX,step);if(maxX>0&&before*c.vx<0)impacts++;
   if(!exiting&&maxY<=0){c.y=0;c.vy=0;continue}
   c.y+=c.vy*step+.5*gravity*step*step;c.vy+=gravity*step;
   if(exiting)continue; // The floor is gone: fall completely outside the screen.
-  if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)*.9}
+  if(c.y<0){c.y=0;c.vy=Math.abs(c.vy)*.9;impacts++}
   if(c.y>=maxY){
-   c.y=maxY;
+   c.y=maxY;impacts++;
    // Maintain a playful minimum bounce height rather than eventually settling.
    const rebound=Math.sqrt(2*gravity*maxY*c.bounceHeight);
    c.vy=-Math.max(Math.abs(c.vy)*.82,rebound);
   }
  }
+ return impacts;
 }
-function holidayExit(characters){for(const c of characters)c.vy=Math.max(180,c.vy)}
 function holidayTransform(c){return "translate3d("+c.x+"px,"+c.y+"px,0) scaleX("+(c.vx<0?-1:1)+")"}
+// Independent chance per actual wall or floor impact; simultaneous hits are batched.
+function holidaySoundChance(impacts,roll=Math.random()){return impacts>0&&roll<1-Math.pow(1-HOLIDAY_SOUND_CHANCE,impacts)}
+function createHolidaySound(){
+ // Source: https://www.myinstants.com/en/instant/padoru-padoruu-28168/
+ // The original MP3 is hosted with the site so it doesn't depend on third-party playback.
+ const AudioContext=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContext)return null;
+ let context,gain;
+ try{context=new AudioContext();gain=context.createGain();gain.connect(context.destination)}catch{return null}
+ let buffer=null,voice=null,stopped=false,lastSound=-Infinity;
+ const abort=new AbortController();
+ function updateVolume(){gain.gain.value=Math.min(.7,Math.max(0,Number(musicVolume.value)/100)*.72)}
+ updateVolume();
+ function unlock(event){if(!stopped&&event.isTrusted&&context.state!=="running")context.resume().catch(()=>{})}
+ const gestureEvents=["pointerup","touchend","click","keydown"];
+ for(const event of gestureEvents)document.addEventListener(event,unlock,{capture:true,passive:true});
+ musicVolume.addEventListener("input",updateVolume);
+ fetch("/holiday-padoru.mp3",{signal:abort.signal}).then(r=>{if(!r.ok)throw new Error("Sound unavailable");return r.arrayBuffer()}).then(bytes=>context.decodeAudioData(bytes)).then(decoded=>{if(!stopped)buffer=decoded}).catch(()=>{});
+ function hit(impacts,now){
+  if(stopped||!buffer||context.state!=="running"||gain.gain.value<=0||voice||now-lastSound<1800||!holidaySoundChance(impacts))return;
+  try{
+   const source=context.createBufferSource();source.buffer=buffer;source.connect(gain);voice=source;lastSound=now;
+   source.onended=()=>{if(voice===source)voice=null;source.disconnect()};source.start();return true;
+  }catch{voice=null}
+ }
+ function stop(){
+  if(stopped)return;stopped=true;abort.abort();
+  for(const event of gestureEvents)document.removeEventListener(event,unlock,true);
+  musicVolume.removeEventListener("input",updateVolume);
+  if(voice){try{voice.stop()}catch{}voice=null}
+  context.close().catch(()=>{});
+ }
+ return {hit,stop};
+}
 let holidayQueued=false,holidayObserver=null,holidayCleanup=null;
 function queueHoliday(){
  if(holidayQueued||!holidayActive()||!motionOn||location.pathname.startsWith("/admin"))return;
- holidayQueued=true;
+ holidayQueued=true;const holidaySound=createHolidaySound();
  function disconnect(){holidayObserver?.disconnect();holidayObserver=null;document.removeEventListener("visibilitychange",ready)}
  function ready(){
-  if(!holidayActive()||!motionOn){disconnect();return}
+  if(!holidayActive()||!motionOn){disconnect();holidaySound?.stop();return}
   if(document.hidden||!welcome.hidden)return;
-  disconnect();launchHoliday();
+  disconnect();launchHoliday(holidaySound);
  }
  holidayObserver=new MutationObserver(ready);holidayObserver.observe(welcome,{attributes:true,attributeFilter:["hidden"]});
  document.addEventListener("visibilitychange",ready);ready();
 }
 function stopHoliday(){holidayCleanup?.()}
-function launchHoliday(){
- if(!holidayActive()||!motionOn)return;
+function launchHoliday(holidaySound){
+ if(!holidayActive()||!motionOn){holidaySound?.stop();return}
  const source=new Image();let frame=0,timer=0,layer=null,stopped=false,last=0,start=0,maxX=0,maxY=0,diameter=0,screenHeight=0,gravity=1000,exiting=false,characters=[];
  const finish=()=>{
-  if(stopped)return;stopped=true;cancelAnimationFrame(frame);clearTimeout(timer);
+  if(stopped)return;stopped=true;cancelAnimationFrame(frame);clearTimeout(timer);holidaySound?.stop();
   window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);
   document.removeEventListener("visibilitychange",visibility);source.onload=source.onerror=null;layer?.remove();holidayCleanup=null;
  };
@@ -297,11 +331,12 @@ function launchHoliday(){
  function tick(now){
   if(stopped)return;
   if(!motionOn||!holidayActive()){finish();return}
-  if(!exiting&&now-start>=HOLIDAY_DURATION){exiting=true;layer.dataset.phase="exit";holidayExit(characters)}
+  if(!exiting&&now-start>=HOLIDAY_DURATION){exiting=true;layer.dataset.phase="exit"} // No change to velocity: gravity alone carries the characters out.
   // Limit movement updates to about 30 fps, with no layout reads in this loop.
   if(now-last>=30){
    const dt=Math.min(.08,(now-last)/1000);last=now;
-   holidayPhysics(characters,maxX,maxY,gravity,dt,exiting);
+   const impacts=holidayPhysics(characters,maxX,maxY,gravity,dt,exiting);
+   if(impacts&&holidaySound?.hit(impacts,now))layer.dataset.soundHits=String(Number(layer.dataset.soundHits||0)+1);
    for(const c of characters)c.el.style.transform=holidayTransform(c);
    if(exiting){characters=characters.filter(c=>{if(c.y>=screenHeight){c.el.remove();return false}return true});if(!characters.length){finish();return}}
   }
@@ -335,7 +370,7 @@ function launchHoliday(){
   }
   window.addEventListener("resize",measure,{passive:true});window.visualViewport?.addEventListener("resize",measure,{passive:true});
   document.addEventListener("visibilitychange",visibility);
-  start=last=performance.now();timer=setTimeout(finish,Math.min(HOLIDAY_DURATION+4000,HOLIDAY_END-Date.now()));
+  start=last=performance.now();timer=setTimeout(finish,Math.min(HOLIDAY_DURATION+8000,HOLIDAY_END-Date.now()));
   frame=requestAnimationFrame(tick);
  };
  timer=setTimeout(finish,10000);source.src="/holiday-santa.png";
