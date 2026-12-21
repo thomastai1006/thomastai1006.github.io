@@ -196,7 +196,7 @@ function friendApplication(){return '<section class="friend-application" aria-la
 async function copyFriendTemplate(){const field=document.querySelector("#friend-template"),status=document.querySelector("#friend-copy-status");if(!field||!status)return;try{await navigator.clipboard.writeText(field.value);status.textContent="已複製"}catch{field.focus();field.select();field.setSelectionRange(0,field.value.length);status.textContent="已選取，請手動複製"}}
 function friends(){return head("FRIENDS","友站連結","收藏值得探索的個人網站，與更多創作者相遇。")+cmsManageLink("friends","友站")+friendApplication()+'<h2 class="friend-list-heading">友站清單</h2>'+(friendSites.length?'<div class="friends-grid">'+friendSites.map(f=>'<a class="panel friend-card" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+(f.image?'<div class="friend-cover"><img src="'+esc(f.image)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-friend-image></div>':'')+'<div><h2>'+esc(f.name)+'</h2><p class="meta">'+esc(linkDomain(f.url))+'</p></div><span class="friend-arrow" aria-hidden="true">↗</span>'+(f.description?'<p class="friend-description">'+esc(f.description)+'</p>':"")+'</a>').join("")+'</div>':cmsEmpty("目前沒有友站"))}
 function experience(){return head("EXPERIENCE","經歷","記錄我的參賽、活動、獲獎與學習歷程。")+cmsManageLink("experiences","經歷")+(experiences.length?'<div class="experience-list">'+experiences.map(item=>'<article class="panel experience-entry"><div class="experience-meta">'+(item.period?'<span class="experience-period">'+esc(item.period)+'</span>':"")+(item.category?'<span class="tag">'+esc(item.category)+'</span>':"")+'</div><h2>'+esc(item.title)+'</h2>'+(item.details?'<p class="experience-details">'+esc(item.details)+'</p>':"")+'</article>').join("")+'</div>':cmsEmpty("尚未新增經歷"))}
-async function loadCms(){try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));observeReveals()}}else if(["blog","friends","experience","skills"].includes(page))render(true)}
+async function loadCms(){try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));observeReveals()}}else if(["blog","friends","experience","skills"].includes(page)){if(page==="skills"&&(currentPageTransition||currentSkillFlight)){const pending=currentPageTransition?.finished||currentSkillFlight?.flight.finished;pending?.catch(()=>{}).finally(()=>{if((location.hash.slice(1)||"home").split("/")[0]==="skills")render(true)})}else render(true)}}
 function guestbook(){return head("GUESTBOOK","留言區","想打聲招呼、分享想法或交流作品？歡迎在這裡留言。")+'<div id="guestbook-content" aria-live="polite"><div class="panel empty"><p>正在載入留言…</p></div></div>'}
 function commentList(comments){return comments.length?comments.map(row=>'<article class="panel guest-comment"><div class="guest-comment-head"><strong><span class="comment-avatar" aria-hidden="true">'+esc(Array.from(row.name)[0]||"?")+'</span>'+esc(row.name)+'</strong><time datetime="'+esc(row.createdAt)+'">'+esc(formatTime(row.createdAt))+'</time></div><p>'+esc(row.message)+'</p></article>').join(""):'<div class="panel empty"><p>目前還沒有留言，歡迎成為第一位留言的人。</p></div>'}
 async function loadGuestbook(){
@@ -602,22 +602,98 @@ function selectSkill(id){
  if(!dialog.open)dialog.showModal();
 }
 dialog.addEventListener("click",event=>{const target=event.target.closest("[data-dialog-skill],[data-skill-navigate]");if(!target)return;if(target.hasAttribute("data-dialog-skill"))selectSkill(target.dataset.dialogSkill);else dialog.close()});
-let currentPageTransition=null,returningSkill=false;
+let currentPageTransition=null,returningSkill=false,homeSkillAnchor=null,pendingHomeSkillAnchor=null,currentSkillFlight=null;
+// Keep the two CPU positions in viewport coordinates, independently of the
+// large homepage banner and of the skill network's responsive dimensions.
+function anchorScrollTop(rect,screenY,scrollY,maxScroll){return Math.max(0,Math.min(maxScroll,scrollY+rect.top+rect.height/2-screenY))}
+function captureHomeSkillAnchor(){
+ const dock=content.querySelector(".chip-dock"),chip=content.querySelector(".skill-entry");
+ if(!dock||!chip)return null;
+ const r=dock.getBoundingClientRect(),headerBottom=document.querySelector("header").getBoundingClientRect().bottom;
+ const center=r.top+r.height/2,visible=r.bottom>headerBottom&&r.top<innerHeight;
+ return {screenY:visible?center:innerHeight/2,viewportHeight:innerHeight};
+}
+function positionCpu(selector,screenY=innerHeight/2){
+ const cpu=content.querySelector(selector);if(!cpu)return;
+ let rect=cpu.getBoundingClientRect();
+ const skillPage=selector===".skill-core-wrap"?content.querySelector(".skill-page"):null;
+ // A short or top-aligned custom skill tree can need extra room to center,
+ // especially on a tall mobile display. Only add space when necessary.
+ if(skillPage){
+  const wanted=window.scrollY+rect.top+rect.height/2-screenY;
+  if(wanted<0){skillPage.style.paddingTop=Math.ceil(-wanted)+"px";rect=cpu.getBoundingClientRect()}
+  const remaining=window.scrollY+rect.top+rect.height/2-screenY-Math.max(0,document.documentElement.scrollHeight-innerHeight);
+  if(remaining>0){skillPage.style.paddingBottom=Math.ceil(remaining)+"px";rect=cpu.getBoundingClientRect()}
+ }
+ const maxScroll=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+ window.scrollTo({top:anchorScrollTop(rect,screenY,window.scrollY,maxScroll),behavior:"instant"});
+}
+function returnCpuY(anchor,viewportHeight){return anchor?anchor.screenY*viewportHeight/Math.max(1,anchor.viewportHeight):viewportHeight/2}
+// Native shared-element transitions are used on full-motion browsers. On
+// mobile/lite and browsers without them, animate only a fixed-size CPU clone.
+function captureCpuFlight(){
+ const cpu=content.querySelector(".skill-entry,.skill-core");if(!cpu)return null;
+ const r=cpu.getBoundingClientRect();
+ if(!r.width||!r.height||r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth)return null;
+ const clone=cpu.cloneNode(true);clone.removeAttribute("id");clone.removeAttribute("href");clone.removeAttribute("data-skill-id");clone.setAttribute("aria-hidden","true");clone.tabIndex=-1;clone.classList.add("skill-flight");
+ Object.assign(clone.style,{top:r.top+"px",left:r.left+"px",width:r.width+"px",height:r.height+"px"});
+ return {clone,r};
+}
+function cancelSkillFlight(){
+ if(!currentSkillFlight)return;
+ const {clone,flight,arrival}=currentSkillFlight;currentSkillFlight=null;flight.cancel();arrival?.cancel();clone.remove();
+}
+function playCpuFlight(source){
+ const target=content.querySelector(".skill-entry,.skill-core");
+ if(!source||!target||typeof source.clone.animate!=="function"){document.documentElement.classList.remove("skill-flying");return false}
+ const end=target.getBoundingClientRect(),{clone,r}=source;
+ if(!end.width||!end.height){document.documentElement.classList.remove("skill-flying");return false}
+ const duration=liteMotion?460:640;
+ document.body.append(clone);
+ const flight=clone.animate([
+  {transform:"translate3d(0,0,0) scale(1)",opacity:1,offset:0},
+  {transform:"translate3d("+(end.left-r.left)+"px,"+(end.top-r.top)+"px,0) scale("+(end.width/r.width)+","+(end.height/r.height)+")",opacity:1,offset:.78},
+  {transform:"translate3d("+(end.left-r.left)+"px,"+(end.top-r.top)+"px,0) scale("+(end.width/r.width)+","+(end.height/r.height)+")",opacity:0,offset:1}
+ ],{duration,easing:"cubic-bezier(.2,.75,.25,1)",fill:"forwards"});
+ const arrival=target.animate([{opacity:0,offset:0},{opacity:0,offset:.68},{opacity:1,offset:1}],{duration,fill:"both"});
+ const active={clone,flight,arrival};currentSkillFlight=active;
+ flight.finished.catch(()=>{}).finally(()=>{if(currentSkillFlight!==active)return;currentSkillFlight=null;clone.remove();arrival.cancel();document.documentElement.classList.remove("skill-flying")});
+ return true;
+}
+content.addEventListener("click",event=>{
+ if(event.target.closest(".skill-entry")&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey)pendingHomeSkillAnchor=captureHomeSkillAnchor();
+},true);
 function changePage(){
  if(location.pathname==="/admin"&&document.querySelector(".admin-shell")){document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start",behavior:"instant"});return}
  dismissWelcomeForNavigation();
  const wasHome=!!content.querySelector(".skill-entry"),wasSkill=!!content.querySelector(".skill-network"),next=(location.hash.slice(1)||"home").split("/")[0];
- const special=(wasHome&&next==="skills")||(wasSkill&&next==="home");returningSkill=wasSkill&&next==="home";
+ const special=(wasHome&&next==="skills")||(wasSkill&&next==="home");
+ if(wasHome&&next==="skills")homeSkillAnchor=pendingHomeSkillAnchor||captureHomeSkillAnchor();
+ pendingHomeSkillAnchor=null;
+ if(wasSkill&&next!=="home")homeSkillAnchor=null;
+ returningSkill=wasSkill&&next==="home";
+ const scrollTarget=next==="skills"?"skill":returningSkill?"home-cpu":null;
+ currentPageTransition?.skipTransition();cancelSkillFlight();document.documentElement.classList.remove("skill-flying");
+ const update=()=>{render(false,scrollTarget);returningSkill=false};
  if(motionOn&&!liteMotion&&typeof document.startViewTransition==="function"){
-  currentPageTransition?.skipTransition();document.documentElement.classList.toggle("skill-transitioning",special);document.documentElement.classList.toggle("site-switching",!special);
-  const transition=document.startViewTransition(()=>{render();returningSkill=false});currentPageTransition=transition;
+  document.documentElement.classList.toggle("skill-transitioning",special);document.documentElement.classList.toggle("site-switching",!special);
+  const transition=document.startViewTransition(update);currentPageTransition=transition;
   transition.finished.catch(()=>{}).finally(()=>{if(currentPageTransition!==transition)return;currentPageTransition=null;document.documentElement.classList.remove("skill-transitioning","site-switching")});
- }else{render();returningSkill=false;if(motionOn){content.classList.remove("page-switch-fallback");void content.offsetWidth;content.classList.add("page-switch-fallback")}}
-
+ }else{
+  currentPageTransition=null;document.documentElement.classList.remove("skill-transitioning","site-switching");
+  const source=motionOn&&special?captureCpuFlight():null;
+  if(source)document.documentElement.classList.add("skill-flying");
+  update();
+  const flew=source&&playCpuFlight(source);
+  if(motionOn&&!flew){content.classList.remove("page-switch-fallback");void content.offsetWidth;content.classList.add("page-switch-fallback")}
+ }
 }
 
 const pages={home,about,skills:skillsPage,experience,projects:projectPage,hardware:hardwarePage,blog,friends,guestbook,admin:adminPage};
-function render(refresh=false){stopSkillNetwork();renderSiteBanner();const [page,category]=(location.pathname==="/admin"?"admin":(location.hash.slice(1)||"home")).split("/");const key=page==="admin"?(ownerView&&location.pathname==="/admin"?"admin":"home"):Object.hasOwn(pages,page)?page:"home";content.innerHTML=key==="projects"?projectPage(category):key==="hardware"?hardwarePage(category):pages[key]();document.querySelectorAll("nav a").forEach(a=>{const active=a.dataset.page===key;a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});document.querySelector("header").classList.remove("open");document.querySelector("#menu").setAttribute("aria-expanded","false");if(!refresh)window.scrollTo({top:0,behavior:"instant"});mountMotion(key);if(key==="admin")loadAdmin();else if(key==="guestbook")loadGuestbook();else if(key==="skills")mountSkillNetwork();}
+function render(refresh=false,scrollTarget=null){const oldCore=content.querySelector(".skill-core-wrap"),oldCoreRect=refresh&&oldCore?oldCore.getBoundingClientRect():null,wasCentered=oldCoreRect&&Math.abs(oldCoreRect.top+oldCoreRect.height/2-innerHeight/2)<70;stopSkillNetwork();renderSiteBanner();const [page,category]=(location.pathname==="/admin"?"admin":(location.hash.slice(1)||"home")).split("/");const key=page==="admin"?(ownerView&&location.pathname==="/admin"?"admin":"home"):Object.hasOwn(pages,page)?page:"home";content.innerHTML=key==="projects"?projectPage(category):key==="hardware"?hardwarePage(category):pages[key]();document.querySelectorAll("nav a").forEach(a=>{const active=a.dataset.page===key;a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});document.querySelector("header").classList.remove("open");document.querySelector("#menu").setAttribute("aria-expanded","false");if(key==="skills"&&(scrollTarget==="skill"||wasCentered||(!refresh&&!scrollTarget)))positionCpu(".skill-core-wrap");
+else if(key==="home"&&scrollTarget==="home-cpu")positionCpu(".chip-dock",returnCpuY(homeSkillAnchor,innerHeight));
+else if(!refresh)window.scrollTo({top:0,behavior:"instant"});
+mountMotion(key);if(key==="admin")loadAdmin();else if(key==="guestbook")loadGuestbook();else if(key==="skills")mountSkillNetwork();}
 function show(p){if(!p)return;dialog.classList.remove("media-dialog");document.querySelector("#detail-content").innerHTML='<article class="article-content">'+(p.images?.length?'':thumb(p))+'<p class="meta">'+esc(postMeta(p))+'</p><h2>'+esc(p.title)+'</h2><div class="article-body">'+esc(p.body)+'</div>'+(p.images?.length?'<div class="post-article-images">'+p.images.map((src,i)=>'<a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(src)+'" alt="'+esc(p.title)+' — 圖片 '+(i+1)+'" loading="lazy"></a>').join('')+'</div>':'')+'</article>';dialog.showModal()}
 content.addEventListener("error",e=>{if(e.target.matches?.("img[data-friend-image]")){const cover=e.target.closest(".friend-cover");if(cover)cover.hidden=true;else e.target.hidden=true}},true);
 content.addEventListener("click",e=>{const btn=e.target.closest("button");if(!btn)return;if(btn.id==="copy-friend-template"){copyFriendTemplate();return}if(btn.hasAttribute("data-skill-id")){selectSkill(btn.dataset.skillId);return}if(btn.hasAttribute("data-cms-edit"))editCms(btn.dataset.cmsKind,btn.dataset.cmsEdit);if(btn.hasAttribute("data-cms-delete"))deleteCms(btn.dataset.cmsKind,btn.dataset.cmsDelete,btn);if(btn.hasAttribute("data-group-edit"))editHardwareGroup(btn.dataset.groupEdit);if(btn.hasAttribute("data-group-delete"))deleteHardwareGroup(btn.dataset.groupDelete,btn);if(btn.hasAttribute("data-hardware-edit"))editHardware(btn.dataset.hardwareEdit);if(btn.hasAttribute("data-hardware-delete"))deleteHardware(btn.dataset.hardwareDelete,btn);if(btn.hasAttribute("data-link-edit"))editLink(btn.dataset.linkEdit);if(btn.hasAttribute("data-link-delete"))deleteLink(btn.dataset.linkDelete,btn);if(btn.hasAttribute("data-edit"))editWork(btn.dataset.edit);if(btn.hasAttribute("data-remove"))removeWork(btn.dataset.remove,btn);if(btn.hasAttribute("data-post"))show(posts.find(p=>p.id===btn.dataset.post));if(btn.hasAttribute("data-work"))showWork(works[Number(btn.dataset.work)]);if(btn.hasAttribute("data-filter")){document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("selected",b===btn));document.querySelector("#blog-posts").innerHTML=postList(posts.filter(p=>btn.dataset.filter===""||p.category===btn.dataset.filter));observeReveals()}});
@@ -715,7 +791,7 @@ function mountMotion(key){
  landingObserver?.disconnect();landingObserver=null;
  if(revealObserver)revealObserver.disconnect();
  updateProgress();if(!motionOn||key==="admin")return;
- content.querySelector(".hero")?.classList.add("hero-enter");if(key==="home"&&!returningSkill)mountLanding();
+ if(!returningSkill)content.querySelector(".hero")?.classList.add("hero-enter");if(key==="home"&&!returningSkill)mountLanding();
  content.querySelector(".page-head")?.classList.add("page-enter");
  observeReveals();
 }
@@ -767,4 +843,4 @@ window.addEventListener("scroll",queueProgress,{passive:true});
 if("ResizeObserver" in window){new ResizeObserver(queueProgress).observe(document.body);new ResizeObserver(positionTopButton).observe(document.querySelector("#bgm-player"))}
 positionTopButton();
 setMotion();
-document.querySelector("#year").textContent=new Date().getFullYear();theme.addEventListener("click",()=>drawSkillNetwork(performance.now()));window.addEventListener("hashchange",changePage);window.addEventListener("pageshow",event=>{if(event.persisted)dismissWelcomeForNavigation()});render();loadPortfolio();if(location.pathname!=="/admin")loadCms();
+document.querySelector("#year").textContent=new Date().getFullYear();theme.addEventListener("click",()=>drawSkillNetwork(performance.now()));if("scrollRestoration" in history)history.scrollRestoration="manual";window.addEventListener("hashchange",changePage);window.addEventListener("pageshow",event=>{if(event.persisted)dismissWelcomeForNavigation()});render();loadPortfolio();if(location.pathname!=="/admin")loadCms();

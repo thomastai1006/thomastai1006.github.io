@@ -366,7 +366,7 @@ body.light .ambient canvas{opacity:.64}
 }
 
 /* CPU portal and neural skill tree */
-.skill-entry{view-transition-name:skill-cpu;text-decoration:none;cursor:pointer}
+.skill-entry{text-decoration:none;cursor:pointer}
 .skill-entry>span{font-size:13px;letter-spacing:1.35px}
 .skill-entry:hover,.skill-entry:focus-visible{color:var(--chip-text);border-color:var(--signal);box-shadow:0 0 55px rgb(var(--accent-rgb) / .45),0 0 0 8px var(--chip-ring),0 0 0 9px var(--signal),inset 0 0 28px rgb(var(--accent-rgb) / .16)}
 .motion-on .skill-entry:is(:hover,:focus-visible){translate:0 -12px;scale:1.025;transition:translate .35s cubic-bezier(.2,.75,.25,1),scale .35s ease,box-shadow .3s ease}
@@ -384,7 +384,7 @@ body.light .ambient canvas{opacity:.64}
 .skill-core-halo{position:absolute;z-index:0;top:var(--core-y);left:50%;width:290px;aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid rgb(var(--accent-rgb) / .14);border-radius:50%;box-shadow:0 0 70px rgb(var(--accent-rgb) / .13),inset 0 0 45px rgb(var(--accent-rgb) / .09);pointer-events:none}
 .skill-core-halo:after{content:"";position:absolute;inset:14px;border-radius:50%;border:1px dashed rgb(var(--accent-rgb) / .25)}
 .skill-core-wrap{position:absolute;z-index:3;left:50%;top:var(--core-y);transform:translate(-50%,-50%);width:max-content}
-.skill-core{view-transition-name:skill-cpu;width:170px;height:183px;gap:12px;background:var(--chip-bg);color:var(--chip-text);padding:0}
+.skill-core{width:170px;height:183px;gap:12px;background:var(--chip-bg);color:var(--chip-text);padding:0}
 .skill-core .chip-frame img{width:96px;height:96px}
 .skill-core>span{font-size:13px}
 .skill-core-wrap .skill-core:hover{border-color:var(--signal)}
@@ -805,3 +805,10 @@ body.light .scroll-progress span{background:linear-gradient(90deg,#a2dcff,#41a6f
 .friend-template-actions span{color:var(--muted);font-size:14px}
 .friend-cover[hidden],img[data-friend-image][hidden]{display:none}
 @media(max-width:760px){.friend-application{grid-template-columns:1fr;gap:12px}.friend-application .panel{padding:18px}}
+
+/* CPU is a named shared element only for the home/skill-tree round trip. */
+html.skill-transitioning :is(.skill-entry,.skill-core){view-transition-name:skill-cpu}
+html.skill-transitioning .skill-core-wrap,html.skill-flying .skill-core-wrap{animation:none!important}
+html.skill-transitioning::view-transition-group(skill-cpu){z-index:4}
+.skill-flight{position:fixed!important;z-index:99!important;margin:0!important;transform-origin:top left!important;translate:none!important;scale:none!important;animation:none!important;transition:none!important;pointer-events:none!important;view-transition-name:none!important}
+.skill-flight *{animation:none!important;transition:none!important}
