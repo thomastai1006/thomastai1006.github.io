@@ -852,3 +852,49 @@ html.skill-transitioning::view-transition-group(skill-cpu){z-index:4}
 #holiday-bounce{position:fixed;inset:0;z-index:85;overflow:hidden;pointer-events:none;contain:layout paint style}
 .holiday-character{position:absolute;left:0;top:0;display:block;width:min(clamp(58px,8vw,116px),23vh);height:auto;aspect-ratio:1749/1911;object-fit:contain;pointer-events:none;user-select:none;will-change:transform}
 @media(max-width:650px){.holiday-character{width:min(clamp(48px,15vw,76px),23vh)}}
+
+/* One-week festive accents: a lightweight garland, winter snow and a framed boot screen. */
+.holiday-home-greeting{display:none}
+.holiday-season{--holiday-gold:#f6d48a;--holiday-pine:#27a66e;--holiday-snow-color:#dfeeff;--holiday-line:#465d47}
+.holiday-season.light{--holiday-gold:#805414;--holiday-pine:#21714d;--holiday-snow-color:#719abe;--holiday-line:#83ab93}
+.holiday-garland{position:absolute;display:flex;align-items:flex-start;justify-content:space-between;gap:3px;pointer-events:none;z-index:3;padding-inline:12px;height:20px}
+.holiday-garland::before{content:"";position:absolute;left:0;right:0;top:2px;height:6px;border-top:2px solid var(--holiday-pine);border-radius:50%;opacity:.8}
+.holiday-garland i{position:relative;top:5px;display:block;flex:none;width:8px;height:11px;--lamp:#ffd589;background:radial-gradient(circle at 35% 25%,#fff4 0 15%,transparent 45%),var(--lamp);border-radius:55% 55% 48% 48%;box-shadow:0 0 7px color-mix(in srgb,var(--lamp) 60%,transparent);transform:rotate(-12deg);transform-origin:center top}
+.holiday-garland i::before{content:"";position:absolute;background:#33513c;width:6px;height:4px;left:1px;top:-3px;border-radius:2px 2px 0 0}
+.holiday-garland i:nth-child(3n+1){--lamp:#ff474c}.holiday-garland i:nth-child(3n+2){--lamp:#39d88b}.holiday-garland i:nth-child(even){transform:rotate(13deg);top:7px}
+.holiday-header-lights{left:12px;right:12px;bottom:-10px}
+.holiday-season header.header-floating .holiday-header-lights{left:14px;right:14px}
+.holiday-season header{border-bottom-color:color-mix(in srgb,var(--holiday-pine) 55%,var(--line))}
+.holiday-season .hero{border-color:color-mix(in srgb,var(--line) 75%,var(--holiday-gold))}
+.holiday-season .hero::before{width:min(220px,45%);height:3px;background:repeating-linear-gradient(115deg,#e43a42 0 13px,#fff7d7 13px 23px,#25945c 23px 36px,#fff7d7 36px 46px)}
+.holiday-season .holiday-home-greeting{display:inline-flex;align-items:center;gap:8px;color:var(--holiday-gold);font:700 14px/1.6 var(--mono);letter-spacing:.04em;margin-top:4px;padding:4px 10px;border:1px solid color-mix(in srgb,var(--holiday-gold) 28%,var(--line));border-radius:6px;background:color-mix(in srgb,var(--panel) 93%,var(--holiday-gold))}
+.holiday-home-greeting::before,.holiday-loading-greeting::before{content:"";display:inline-block;width:14px;height:18px;background:var(--holiday-pine);clip-path:polygon(50% 0,82% 37%,67% 37%,94% 69%,67% 69%,100% 94%,58% 94%,58% 100%,42% 100%,42% 94%,0 94%,33% 69%,6% 69%,33% 37%,18% 37%);flex:none}
+.holiday-season footer{border-top-color:var(--holiday-line)}
+.holiday-season .bgm-player[data-holiday-music="active"]{border-color:color-mix(in srgb,var(--holiday-gold) 40%,var(--line))}
+.holiday-season .bgm-player[data-holiday-music="active"] .bgm-status{color:var(--holiday-gold)}
+/* Small, GPU-composited flakes. Low-power and reduced-motion modes stay static. */
+.holiday-snow{position:fixed;inset:0;z-index:21;pointer-events:none;overflow:hidden;contain:layout paint style;color:var(--holiday-snow-color)}
+.holiday-snow i{position:absolute;top:var(--snow-y);left:var(--snow-x);font:normal var(--snow-size)/1 system-ui,sans-serif;opacity:.48;user-select:none}
+.holiday-season.motion-on:not(.motion-lite) .holiday-snow i{top:-24px;animation:holiday-snow-drift var(--snow-duration) linear var(--snow-delay) infinite}
+@keyframes holiday-snow-drift{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:0}9%{opacity:.55}90%{opacity:.48}100%{transform:translate3d(var(--snow-drift),calc(100vh + 48px),0) rotate(160deg);opacity:0}}
+.holiday-snow-paused .holiday-snow i{animation-play-state:paused!important}
+.holiday-season.welcome-open .holiday-snow{z-index:101}
+.holiday-season .welcome-screen{background:radial-gradient(ellipse at 15% 12%,rgb(23 117 68 / .19),transparent 46%),radial-gradient(ellipse at 85% 18%,rgb(245 73 66 / .14),transparent 48%),radial-gradient(ellipse at 50% 74%,rgb(229 182 80 / .10),transparent 55%),var(--bg)}
+.holiday-season.light .welcome-screen{background:radial-gradient(ellipse at 15% 12%,rgb(56 173 119 / .12),transparent 46%),radial-gradient(ellipse at 85% 18%,rgb(245 73 66 / .10),transparent 48%),radial-gradient(ellipse at 50% 74%,rgb(229 182 80 / .16),transparent 55%),var(--bg)}
+.holiday-loading-lights{top:calc(var(--safe-top) + 24px);left:max(18px,var(--safe-left));right:max(18px,var(--safe-right));padding-inline:10px}
+.holiday-loading-lights i{width:11px;height:15px;box-shadow:0 0 12px color-mix(in srgb,var(--lamp) 68%,transparent)}
+.holiday-loading-lights i::before{width:8px;left:1.5px}
+.holiday-season .welcome-panel{position:relative;z-index:1;padding:28px 18px 25px;gap:12px;border:1px solid color-mix(in srgb,var(--holiday-gold) 35%,var(--line));border-radius:18px;background:color-mix(in srgb,var(--panel) 88%,transparent);box-shadow:0 0 0 4px rgb(31 136 86 / .12),0 18px 50px rgb(0 0 0 / .24)}
+.holiday-season .welcome-panel::before{content:"";position:absolute;pointer-events:none;right:10px;bottom:8px;width:76px;aspect-ratio:1749/1911;background:url("/holiday-santa.png") center/contain no-repeat;transform:rotate(7deg)}
+.holiday-season .welcome-visual{outline:1px solid color-mix(in srgb,var(--holiday-gold) 40%,var(--line));outline-offset:3px}
+.holiday-loading-greeting{display:flex;align-items:center;gap:7px;justify-content:center;margin:0;color:var(--holiday-gold);font:700 14px/1.45 var(--mono);letter-spacing:.09em}
+.holiday-season .welcome-progress{height:4px;background:color-mix(in srgb,var(--holiday-pine) 15%,var(--line))}
+.holiday-season .welcome-progress::before{background:repeating-linear-gradient(115deg,#e84248 0 10px,#fff4d5 10px 16px,#35bf7c 16px 26px,#fff4d5 26px 32px)}
+@media(max-width:650px){
+ .holiday-header-lights i:nth-child(n+11),.holiday-loading-lights i:nth-child(n+13),.holiday-snow i:nth-child(n+9){display:none}
+ .holiday-header-lights{left:8px;right:8px;bottom:-9px}
+ .holiday-season .welcome-panel{padding:23px 12px 23px;gap:11px;width:min(390px,100%)}
+ .holiday-season .welcome-panel::before{width:52px;right:5px;bottom:5px}
+ .holiday-loading-lights{top:calc(var(--safe-top) + 16px)}
+}
+@media(max-height:470px){.holiday-season .welcome-panel{padding:12px;gap:7px}.holiday-loading-lights{top:calc(var(--safe-top) + 3px)}.holiday-season .welcome-panel::before{width:45px}}

@@ -60,7 +60,7 @@ function refreshHomeCards(){
  mountAchievements();
 }
 document.addEventListener("visibilitychange",scheduleAchievements);
-function home(){return '<section class="hero"><div class="hero-text"><p class="eyebrow typewriter"><span class="typewriter-reader">HELLO, WORLD.</span><span class="prompt" aria-hidden="true">&gt;_</span><span class="typed-line" aria-hidden="true"><span class="typed-text">HELLO, WORLD.</span><span class="typewriter-caret"></span></span></p><h1>Hi, I&#39;m <span>Rueith.</span></h1><p class="hero-slogan">比賽，就應該全心全意投入</p><p class="intro">記錄我的建模、攝影、程式與影片作品。<br>從一個想法開始，嘗試把它變成現實。</p></div><div class="tech-art"><div class="board"><div class="radar-ring radar-outer"></div><div class="radar-ring radar-inner"></div><div class="trace trace-a"></div><div class="trace trace-b"></div><div class="trace trace-c"></div><div class="trace trace-d"></div><div class="trace trace-e"></div><div class="trace trace-f"></div><div class="trace trace-g"></div><div class="trace trace-h"></div><div class="chip-dock"></div><div class="chip-carrier"><a class="chip skill-entry" href="#skills" aria-label="開啟技能樹 Skill Tree" title="開啟技能樹"><div class="chip-frame avatar-chip-frame"><img src="/avatar.webp" alt="Rueith 的頭像" width="108" height="108"><span class="chip-scan"></span></div><span>SKILL TREE<span class="chip-light"></span></span></a></div><div class="board-dot dot-a"></div><div class="board-dot dot-b"></div><div class="board-dot dot-c"></div><div class="board-dot dot-d"></div></div></div></section>'+homePortfolio()+'<div class="dashboard"><section><div class="section-head"><div><p class="section-kicker">BLOG</p><h2>最新文章</h2></div><a class="link-more" href="#blog">查看所有文章</a></div><div class="posts" id="home-posts">'+postList(posts.slice(0,3))+'</div></section><aside class="sidebar"><section class="panel contact-panel" aria-labelledby="contact-heading"><h2 id="contact-heading">Contact</h2><div class="contact-links"><a class="profile-link contact-link" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">&gt;_</span><strong>GitHub</strong><span class="contact-handle">Rueith</span></a><a class="profile-link contact-link" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">▶</span><strong>YouTube</strong><span class="contact-handle">@Rueith</span></a><div id="profile-extra-links">'+profileLinkMarkup()+'</div></div></section>'+achievementsPanel()+newsPanel()+'</aside></div>'}
+function home(){return '<section class="hero"><div class="hero-text"><p class="eyebrow typewriter"><span class="typewriter-reader">HELLO, WORLD.</span><span class="prompt" aria-hidden="true">&gt;_</span><span class="typed-line" aria-hidden="true"><span class="typed-text">HELLO, WORLD.</span><span class="typewriter-caret"></span></span></p><h1>Hi, I&#39;m <span>Rueith.</span></h1><p class="hero-slogan">比賽，就應該全心全意投入</p><p class="intro">記錄我的建模、攝影、程式與影片作品。<br>從一個想法開始，嘗試把它變成現實。</p><div class="holiday-home-greeting">Merry Christmas!</div></div><div class="tech-art"><div class="board"><div class="radar-ring radar-outer"></div><div class="radar-ring radar-inner"></div><div class="trace trace-a"></div><div class="trace trace-b"></div><div class="trace trace-c"></div><div class="trace trace-d"></div><div class="trace trace-e"></div><div class="trace trace-f"></div><div class="trace trace-g"></div><div class="trace trace-h"></div><div class="chip-dock"></div><div class="chip-carrier"><a class="chip skill-entry" href="#skills" aria-label="開啟技能樹 Skill Tree" title="開啟技能樹"><div class="chip-frame avatar-chip-frame"><img src="/avatar.webp" alt="Rueith 的頭像" width="108" height="108"><span class="chip-scan"></span></div><span>SKILL TREE<span class="chip-light"></span></span></a></div><div class="board-dot dot-a"></div><div class="board-dot dot-b"></div><div class="board-dot dot-c"></div><div class="board-dot dot-d"></div></div></div></section>'+homePortfolio()+'<div class="dashboard"><section><div class="section-head"><div><p class="section-kicker">BLOG</p><h2>最新文章</h2></div><a class="link-more" href="#blog">查看所有文章</a></div><div class="posts" id="home-posts">'+postList(posts.slice(0,3))+'</div></section><aside class="sidebar"><section class="panel contact-panel" aria-labelledby="contact-heading"><h2 id="contact-heading">Contact</h2><div class="contact-links"><a class="profile-link contact-link" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">&gt;_</span><strong>GitHub</strong><span class="contact-handle">Rueith</span></a><a class="profile-link contact-link" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">▶</span><strong>YouTube</strong><span class="contact-handle">@Rueith</span></a><div id="profile-extra-links">'+profileLinkMarkup()+'</div></div></section>'+achievementsPanel()+newsPanel()+'</aside></div>'}
 function about(){return head("ABOUT","關於我","一個記錄興趣、作品與成長的地方。")+'<div class="about-grid"><section class="panel about-copy"><div class="profile-row"><img class="avatar" src="./avatar.webp" alt="Rueith 的頭像"><div><h2 style="margin:0">Rueith</h2><p class="profile-intro">'+esc(profileIntro)+'</p></div></div><p class="about-bio">'+esc(aboutBio)+'</p><div class="tags"><span class="tag">#3D建模</span><span class="tag">#攝影</span><span class="tag">#程式開發</span><span class="tag">#影片</span></div></section><section class="panel about-copy"><h2>聯絡與社群</h2><p><a class="secondary" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer">GitHub · Rueith</a></p><p><a class="secondary youtube-button" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer">YouTube · Rueith 叡靈</a></p><div id="about-extra-links">'+aboutLinkMarkup()+'</div><a class="secondary" href="#projects">瀏覽作品</a></section></div>'}
 function kindIcon(kind){const icon=kinds[kind]?.icon||"folder";return '<span class="kind-icon '+esc(icon)+'" aria-hidden="true">'+(icon==="code"?'<span class="code-glyph">&lt;/&gt;</span>':'<i></i>')+'</span>'}
 function count(kind){return works.filter(w=>w.kind===kind).length}
@@ -142,7 +142,7 @@ function syncMusicButton(){
  player.classList.toggle("bgm-playing",playing);
  musicTitle.textContent=row?songName(row):"尚未設定歌曲";musicTitle.title=musicTitle.textContent;
  musicToggle.innerHTML=playing?pauseShape:playShape;musicToggle.setAttribute("aria-label",playing?"暫停背景音樂":"播放背景音樂");musicToggle.title=playing?"暫停背景音樂":"播放背景音樂";musicToggle.setAttribute("aria-pressed",String(playing));
- musicStatus.textContent=empty?"尚無歌曲":musicNotice||(holidayMusicState==="pending"?"聖誕限定 · 等待開場":locked?(playing?"聖誕限定 · 優先播放":"聖誕限定 · 已暫停"):(playing?(Number(musicVolume.value)===0?"音量 0%":"隨機播放中"):"已暫停"));
+ musicStatus.textContent=empty?"尚無歌曲":musicNotice||(holidayMusicState==="pending"?"聖誕限定 · 等待開場":locked?(playing?"padoru~padoru~":"聖誕限定 · 已暫停"):(playing?(Number(musicVolume.value)===0?"音量 0%":"隨機播放中"):"已暫停"));
  musicToggle.disabled=empty||holidayMusicState==="pending";prevSong.disabled=nextSong.disabled=locked||musicTracks.length<2;musicVolume.disabled=empty;
 }
 function refillQueue(){musicQueue=musicTracks.map(t=>t.src);for(let i=musicQueue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[musicQueue[i],musicQueue[j]]=[musicQueue[j],musicQueue[i]]}if(musicQueue.length>1&&musicQueue[0]===musicSrc)[musicQueue[0],musicQueue[1]]=[musicQueue[1],musicQueue[0]]}
@@ -268,6 +268,32 @@ music.addEventListener("playing",()=>{musicNeedsGesture=false;musicNotice="";syn
 // Limited Christmas event: expiry is absolute Taipei time, not per visitor.
 const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=30000,HOLIDAY_SOUND_CHANCE=.035;
 function holidayActive(now=Date.now()){return now<HOLIDAY_END}
+function holidayDecorEligible(now=Date.now(),path=location.pathname){return holidayActive(now)&&!path.startsWith("/admin")}
+function mountHolidayDecorations(){
+ if(!holidayDecorEligible())return;
+ const body=document.body,header=document.querySelector("header"),panel=welcome.querySelector(".welcome-panel");
+ if(!header||!panel)return;
+ body.classList.add("holiday-season");
+ const makeLights=(name,count)=>{
+  const garland=document.createElement("div");garland.className="holiday-garland "+name;garland.setAttribute("aria-hidden","true");
+  for(let i=0;i<count;i++){const bulb=document.createElement("i");bulb.style.setProperty("--lamp-delay",(-i*.24)+"s");garland.append(bulb)}
+  return garland;
+ };
+ const headerLights=makeLights("holiday-header-lights",22),loadingLights=makeLights("holiday-loading-lights",26);
+ header.append(headerLights);welcome.prepend(loadingLights);
+ const greeting=document.createElement("p");greeting.className="holiday-loading-greeting";greeting.textContent="Merry Christmas!";
+ panel.insertBefore(greeting,panel.querySelector(".welcome-progress"));
+ const snow=document.createElement("div");snow.className="holiday-snow";snow.setAttribute("aria-hidden","true");
+ for(let i=0;i<16;i++){
+  const flake=document.createElement("i");flake.textContent=i%3===0?"❄":"•";flake.style.setProperty("--snow-x",((i*37+7)%97)+"%");flake.style.setProperty("--snow-y",((i*23+11)%95)+"%");flake.style.setProperty("--snow-size",(i%3===0?13+i%4*2:8+i%3*2)+"px");flake.style.setProperty("--snow-delay",(-i*1.73)+"s");flake.style.setProperty("--snow-duration",(13+i%5*2.1)+"s");flake.style.setProperty("--snow-drift",((i%2===0?1:-1)*(24+i%4*15))+"px");snow.append(flake)
+ }
+ body.append(snow);
+ let cutoff=0;
+ const cleanup=()=>{body.classList.remove("holiday-season","holiday-snow-paused");headerLights.remove();loadingLights.remove();greeting.remove();snow.remove();clearTimeout(cutoff);document.removeEventListener("visibilitychange",refresh);window.removeEventListener("pageshow",refresh)};
+ function refresh(){if(!holidayDecorEligible()){cleanup();return}body.classList.toggle("holiday-snow-paused",document.hidden)}
+ document.addEventListener("visibilitychange",refresh);window.addEventListener("pageshow",refresh);
+ cutoff=setTimeout(cleanup,Math.max(0,HOLIDAY_END-Date.now()));refresh();
+}
 function holidayBounceAxis(position,velocity,limit,dt){
  if(limit<=0)return [0,velocity];
  let next=position+velocity*dt;
@@ -1077,4 +1103,5 @@ window.addEventListener("scroll",queueProgress,{passive:true});
 if("ResizeObserver" in window){new ResizeObserver(queueProgress).observe(document.body);new ResizeObserver(positionTopButton).observe(document.querySelector("#bgm-player"))}
 positionTopButton();
 setMotion();
+mountHolidayDecorations();
 document.querySelector("#year").textContent=new Date().getFullYear();theme.addEventListener("click",()=>drawSkillNetwork(performance.now()));if("scrollRestoration" in history)history.scrollRestoration="manual";window.addEventListener("hashchange",changePage);window.addEventListener("pageshow",event=>{if(event.persisted)dismissWelcomeForNavigation()});render();loadPortfolio();if(location.pathname!=="/admin")loadCms();
