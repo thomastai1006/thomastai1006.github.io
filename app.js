@@ -51,8 +51,6 @@ function setWheelIndex(root,index){
   item.setAttribute("aria-hidden",String(depth!==0));item.style.setProperty("--wheel-y",offset);item.style.setProperty("--wheel-scale",depth===0?1:.91);item.style.setProperty("--wheel-z",depth===0?3:depth===1?2:0);
   const action=item.querySelector("button");if(action)action.tabIndex=depth===0?0:-1;
  });
- const controls=root.parentElement.querySelector(".wheel-controls");
- if(controls){controls.querySelector("[data-wheel-step='-1']").disabled=!loop&&selected===0;controls.querySelector("[data-wheel-step='1']").disabled=!loop&&selected===total-1}
  return true;
 }
 function bindWheel(root){
@@ -69,13 +67,11 @@ function bindWheel(root){
  root.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touch={x:t.clientX,y:t.clientY}},{passive:true});
  root.addEventListener("touchend",e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;touch=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3)step(dx<0?1:-1)},{passive:true});
  root.addEventListener("click",e=>{const item=e.target.closest(".wheel-item");if(item&&item.dataset.active!=="true"){e.preventDefault();e.stopPropagation();setWheelIndex(root,Number(item.dataset.wheelIndex));root.focus({preventScroll:true})}},true);
- const controls=root.parentElement.querySelector(".wheel-controls");
- controls?.querySelectorAll("[data-wheel-step]").forEach(btn=>btn.addEventListener("click",()=>{step(Number(btn.dataset.wheelStep));root.focus({preventScroll:true})}));
+
 }
 function articleWheel(){
  const list=posts.slice(0,5);if(!list.length)return postList(list);
- const markup=wheelMarkup(list,0,false,"article",(item,i)=>postCard(item).replace('<button class="post"', '<button tabindex="'+(i===0?0:-1)+'" class="post"'));
- return markup+(list.length>1?'<div class="wheel-controls"><button type="button" class="wheel-nav" data-wheel-step="-1" aria-label="上一篇" disabled>⌃</button><button type="button" class="wheel-nav" data-wheel-step="1" aria-label="下一篇">⌄</button></div>':"");
+ return wheelMarkup(list,0,false,"article",(item,i)=>postCard(item).replace('<button class="post"', '<button tabindex="'+(i===0?0:-1)+'" class="post"'));
 }
 function achievementMarkup(){
  return achievements.length?wheelMarkup(achievements,achievementIndex,true,"achievement",item=>'<article class="achievement-slide"><h3>'+esc(item.title)+'</h3>'+(item.body?'<p>'+esc(item.body)+'</p>':'')+'</article>'):'<p class="muted-note">'+esc(cmsError||(!cmsLoaded?"載入中…":"尚未新增成就"))+'</p>';
@@ -114,7 +110,7 @@ function home(){return '<section class="hero"><div class="hero-text"><p class="e
 function about(){return head("ABOUT","關於我","一個記錄興趣、作品與成長的地方。")+'<div class="about-grid"><section class="panel about-copy"><div class="profile-row"><img class="avatar" src="./avatar.webp" alt="Rueith 的頭像"><div><h2 style="margin:0">Rueith</h2><p class="profile-intro">'+esc(profileIntro)+'</p></div></div><p class="about-bio">'+esc(aboutBio)+'</p><div class="tags"><span class="tag">#3D建模</span><span class="tag">#攝影</span><span class="tag">#程式開發</span><span class="tag">#影片</span></div></section><section class="panel about-copy"><h2>聯絡與社群</h2><p><a class="secondary" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer">GitHub · Rueith</a></p><p><a class="secondary youtube-button" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer">YouTube · Rueith 叡靈</a></p><div id="about-extra-links">'+aboutLinkMarkup()+'</div><a class="secondary" href="#projects">瀏覽作品</a></section></div>'}
 function kindIcon(kind){const icon=kinds[kind]?.icon||"folder";return '<span class="kind-icon '+esc(icon)+'" aria-hidden="true">'+(icon==="code"?'<span class="code-glyph">&lt;/&gt;</span>':'<i></i>')+'</span>'}
 function count(kind){return works.filter(w=>w.kind===kind).length}
-function homePortfolio(){return '<section class="home-portfolio"><div class="section-head"><h2>探索作品</h2></div><div class="category-grid">'+Object.entries(kinds).map(([id,k])=>'<a href="#projects/'+esc(id)+'" class="category-card" aria-label="'+esc(k.label)+'，瀏覽作品">'+kindIcon(id)+'<div class="category-info"><h3>'+esc(k.label)+'</h3>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div><span class="category-count" data-kind="'+esc(id)+'">'+(loaded?count(id)+' 件':'—')+'</span></a>').join("")+'</div></section>'}
+function homePortfolio(){return '<section class="home-portfolio"><div class="section-head"><h2>探索作品</h2></div><div class="category-grid">'+Object.entries(kinds).map(([id,k])=>'<a href="#projects/'+esc(id)+'" class="category-card" aria-label="'+esc(k.label)+'，瀏覽作品">'+kindIcon(id)+'<span class="category-compact-label" aria-hidden="true">'+esc(k.label)+'</span><div class="category-info"><h3>'+esc(k.label)+'</h3>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div><span class="category-count" data-kind="'+esc(id)+'">'+(loaded?count(id)+' 件':'—')+'</span></a>').join("")+'</div></section>'}
 function codeStack(w){return w.stack?'<div class="project-stack"><span>'+esc(w.stack)+'</span></div>':""}
 function codeArt(w){return '<div class="code-cover" aria-hidden="true">'+(kinds[w.kind]?.icon==="code"?'<span>&lt;/&gt;</span>':kindIcon(w.kind))+'</div>'}
 function galleryCard(w){
