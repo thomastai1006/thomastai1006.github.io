@@ -910,3 +910,84 @@ header.header-floating .brand-logo{width:120px;max-height:44px}
 .site-visits{white-space:nowrap}.site-visits strong{color:var(--accent);font-variant-numeric:tabular-nums}
 .footer-inner{flex-wrap:wrap}
 @media(max-width:640px){.brand-logo{width:130px;max-height:43px}header.header-floating .brand-logo{width:112px;max-height:40px}body:has(.back-to-top:not([hidden])) .bgm-player{max-width:calc(100% - var(--safe-left) - var(--safe-right) - 78px)}}
+
+/* Header logo keeps the original colored wedges and exact geometry. The dark
+   strokes are white only in dark mode; the light theme uses the original. */
+.brand-logo{background:transparent;padding:0;border-radius:0;filter:url(#brand-white-filter)}
+body.light .brand-logo{filter:none}
+.brand-filter{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+
+/* Desktop portfolio icon tiles; only the tile being hovered or focused expands.
+   The touch layout deliberately keeps the existing horizontal category cards. */
+.home-main-column{min-width:0}
+.home-main-column .home-portfolio{margin-top:0;margin-bottom:30px}
+.home-portfolio .category-info{flex:1}
+@media(min-width:951px) and (hover:hover) and (pointer:fine){
+ .home-portfolio .category-grid{display:flex;flex-wrap:wrap;gap:10px}
+ .home-portfolio .category-card{flex:1 1 0;min-width:96px;min-height:134px;max-height:134px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:12px 8px;overflow:hidden}
+ .home-portfolio .category-card>.kind-icon{width:53px;height:53px;flex-shrink:0}
+ .home-portfolio .category-info{flex:0 1 auto;width:100%;min-width:0}
+ .home-portfolio .category-card h3{font-size:13px;line-height:1.3;margin:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+ .home-portfolio .category-card p,.home-portfolio .category-count{opacity:0;max-height:0;margin:0;overflow:hidden;visibility:hidden}
+ .home-portfolio .category-card:is(:hover,:focus-visible){flex:2.65 1 0;border-color:var(--accent);flex-direction:row;text-align:left;justify-content:flex-start;padding:15px;gap:10px;transform:none!important}
+ .home-portfolio .category-card:is(:hover,:focus-visible)>.category-info{flex:1;min-width:0}
+ .home-portfolio .category-card:is(:hover,:focus-visible) h3{font-size:15px;white-space:normal}
+ .home-portfolio .category-card:is(:hover,:focus-visible) p,.home-portfolio .category-card:is(:hover,:focus-visible) .category-count{opacity:1;max-height:100px;visibility:visible}
+ .home-portfolio .category-card:is(:hover,:focus-visible) p{font-size:12px;line-height:1.45;margin:5px 0 0}
+ .home-portfolio .category-card:is(:hover,:focus-visible) .category-count{position:absolute;right:9px;bottom:8px;font-size:11px}
+ .motion-on .home-portfolio .category-card{transition:flex-grow .32s cubic-bezier(.18,.8,.24,1),border-color .2s,box-shadow .2s}
+ .motion-on .home-portfolio .category-card p,.motion-on .home-portfolio .category-count{transition:opacity .16s .08s}
+}
+
+/* Shared wheel deck. The foreground card is fully opaque; adjacent cards stay
+   readable at their exposed edges and rotate into the foreground on demand. */
+.stack-wheel{--wheel-offset:41px;position:relative;isolation:isolate;overflow:visible;min-width:0;touch-action:pan-y;outline:none}
+.stack-wheel:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:var(--radius)}
+.article-wheel{height:218px}
+.wheel-item{position:absolute;top:50%;left:0;right:0;transform:translateY(calc(-50% + var(--wheel-y) * var(--wheel-offset))) scale(var(--wheel-scale));z-index:var(--wheel-z);opacity:0;pointer-events:none;visibility:hidden;transform-origin:center}
+.wheel-item[data-neighbor="true"],.wheel-item[data-active="true"]{visibility:visible;pointer-events:auto}
+.wheel-item[data-neighbor="true"]{opacity:1;cursor:pointer}
+.wheel-item[data-active="true"]{opacity:1}
+.motion-on .wheel-item{transition:transform .38s cubic-bezier(.18,.8,.24,1),visibility .28s}
+.article-wheel .wheel-item .post{min-height:134px;height:134px;overflow:hidden;border-radius:var(--radius);background:var(--panel);box-shadow:0 8px 21px rgb(0 0 0 / .18);transform:none!important;animation:none!important;opacity:1!important}
+.article-wheel .post>div:last-child{min-width:0}
+.article-wheel .post-title,.article-wheel .post p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.article-wheel .wheel-item[data-active="true"] .post{border-color:color-mix(in srgb,var(--accent) 52%,var(--line));box-shadow:0 9px 26px rgb(0 0 0 / .24)}
+.article-wheel .wheel-item[data-active="true"] .post:hover{border-color:var(--accent)}
+.wheel-controls{display:flex;justify-content:flex-end;gap:7px;margin-top:-4px}
+.wheel-nav{display:grid;place-items:center;padding:0;width:35px;height:31px;color:var(--sub);background:var(--panel);border:1px solid var(--line);border-radius:7px;font-size:20px;line-height:1;transition:border-color .2s,color .2s}
+.wheel-nav:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}
+.wheel-nav:disabled{opacity:.3;cursor:default;transform:none!important}
+#home-posts{gap:8px}
+.achievement-panel{grid-template-rows:auto minmax(0,1fr);gap:6px;height:226px;overflow:hidden}
+.achievement-panel h2{margin:0;font-size:23px}
+.achievement-display{overflow:visible;padding:0;min-width:0}
+.achievement-wheel{height:151px;--wheel-offset:23px}
+.achievement-slide{height:107px;overflow:auto;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg);box-shadow:0 6px 15px rgb(0 0 0 / .14);animation:none!important}
+.achievement-slide h3{font-size:16px;line-height:1.4;margin:0 0 5px}
+.achievement-slide p{font-size:13px;line-height:1.5}
+.achievement-wheel .wheel-item[data-active="true"] .achievement-slide{border-color:color-mix(in srgb,var(--accent) 48%,var(--line))}
+.visit-panel{margin-top:25px;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:105px}
+.visit-panel h2{font-size:20px;margin:0}.visit-panel p{font-size:13px;margin:6px 0 0}
+.visit-panel strong{font-family:var(--mono);color:var(--accent);font-size:clamp(26px,4vw,38px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right;line-height:1.2}
+.visit-panel strong span{font-size:14px;color:var(--muted);font-family:inherit;font-weight:500}
+
+.bgm-progress{display:flex;align-items:center;gap:7px;margin-top:10px;min-width:0}
+.bgm-progress time{font:600 10px var(--mono);color:var(--sub);min-width:31px;font-variant-numeric:tabular-nums}
+.bgm-progress time:last-child{text-align:right}
+.bgm-progress input{width:100%;min-width:0;flex:1;accent-color:var(--accent);margin:0;height:22px;cursor:pointer}
+.bgm-progress input:disabled{opacity:.4;cursor:default}
+body:has(.bgm-player:not([hidden]):not(.bgm-collapsed)) footer{padding-bottom:clamp(105px,20vh,205px)}
+@media(max-width:640px){
+ .home-main-column .home-portfolio{margin-bottom:24px}
+ .article-wheel{height:210px;--wheel-offset:34px}
+ .article-wheel .wheel-item .post{height:142px;min-height:142px}
+ .article-wheel .post-title{font-size:15px}
+ .article-wheel .post p{font-size:13px}
+ .visit-panel{min-height:94px}
+ .achievement-panel{height:226px}
+}
+@media(prefers-reduced-motion:reduce){.wheel-item,.home-portfolio .category-card{transition:none!important}}
+
+/* Keep the background cards opaque during rotation; only the foremost card exposes text. */
+.wheel-item[data-neighbor="true"] .achievement-slide>*,.wheel-item[data-neighbor="true"] .post>*{opacity:.25}

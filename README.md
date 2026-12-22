@@ -1,4 +1,4 @@
-# Rueith 的個人天地
+# Rueith's Personal Website
 
 GitHub Pages 公開前台。訪客不需要登入即可瀏覽。作品、照片、影片、文章、友站、特別感謝、成就、近期目標、技能樹、硬體、GIF、BGM、留言等由原站公開 API 即時讀取，這個 repository 不包含資料庫、帳密或私有管理權限。
 

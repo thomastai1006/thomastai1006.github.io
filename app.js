@@ -5,7 +5,7 @@ const bannerMount=document.querySelector("#site-banner"),music=document.querySel
 
 const wrenchIcon='<svg class="wrench-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-8 8L5.8 21.2a2.1 2.1 0 0 1-3-3l7.6-7.6a6 6 0 0 1 8-8z"/></svg>';
 let achievements=[],news={title:"個人網站啟程",body:"這是一個全新的空間。之後會慢慢填入作品、文章，以及屬於我的故事。"};
-let achievementIndex=0,achievementTimer=0,achievementPaused=false;
+let achievementIndex=0,achievementTimer=0,visitCount=null;
 let posts=[],friendSites=[],experiences=[],thanksCards=[],cmsLoaded=false,cmsError="",cmsOwner=false;
 let works=[];let siteLinks=[],canManageLinks=false;let hardwareItems=[],hardwareGroups=[];let portfolioError="";let syncStatus=null;let loaded=false;
 let kinds={models:{label:"3D 建模",description:"模型渲染圖、建模截圖與細節",icon:"cube",requiresImage:true},photos:{label:"攝影",description:"照片與影像紀錄",icon:"camera",requiresImage:true},coding:{label:"程式開發",description:"程式專案、工具與原始碼",icon:"code",requiresImage:false},videos:{label:"YouTube 影片",description:"創作影片、技術紀錄與生活片段",icon:"play",requiresImage:false}};
@@ -27,31 +27,81 @@ function aboutLinkMarkup(){return siteLinks.length?'<div class="about-links">'+s
 function updatePublicLinks(){const profile=document.querySelector("#profile-extra-links"),about=document.querySelector("#about-extra-links");if(profile)profile.innerHTML=profileLinkMarkup();if(about)about.innerHTML=aboutLinkMarkup()}
 const profileIntro="一個喜歡各種事情除了讀書的高三生\n";
 const aboutBio="你好！這裡是我的個人網站\n要學測了 哭啊 前frc 8584結構最c擔當\n來自嘉義\n喜歡：追vt (D2,restia)\nfps遊戲(特別是apex)\nvocaloid(DECO*27)\n電腦零組件 是個華碩校園組裝王\n建模（SW2026,autocad 2026)\nCoding(C++)\n最近在學做歌 vocaloid";
+// A lightweight card wheel: only adjacent cards are visible, no perpetual animation loop.
+function wheelOffset(index,selected,total,loop=false){
+ let diff=index-selected;if(loop&&total>1){if(diff>total/2)diff-=total;if(diff< -total/2)diff+=total}return diff;
+}
+function wheelAttributes(index,selected,total,loop){
+ const offset=wheelOffset(index,selected,total,loop),depth=Math.abs(offset);
+ return 'data-wheel-index="'+index+'" data-active="'+String(depth===0)+'" data-neighbor="'+String(depth===1)+'" aria-hidden="'+String(depth!==0)+'" style="--wheel-y:'+offset+';--wheel-scale:'+(depth===0?1:.91)+';--wheel-z:'+(depth===0?3:depth===1?2:0)+'"';
+}
+function wheelMarkup(items,selected,loop,kind,renderItem){
+ if(!items.length)return "";
+ return '<div class="stack-wheel '+kind+'-wheel" data-wheel="'+kind+'" data-wheel-loop="'+loop+'" data-wheel-current="'+selected+'" role="region" aria-label="'+(kind==="article"?"最新文章卡片，滾輪或方向鍵切換":"成就輪播")+'" tabindex="0">'+items.map((item,i)=>'<div class="wheel-item" '+wheelAttributes(i,selected,items.length,loop)+'>'+renderItem(item,i,selected)+'</div>').join("")+'</div>';
+}
+function setWheelIndex(root,index){
+ const items=[...root.querySelectorAll(".wheel-item")],total=items.length,loop=root.dataset.wheelLoop==="true";
+ if(!total)return false;
+ const selected=loop?(index%total+total)%total:Math.max(0,Math.min(total-1,index));
+ if(selected===Number(root.dataset.wheelCurrent))return false;
+ root.dataset.wheelCurrent=String(selected);
+ items.forEach((item,i)=>{
+  const offset=wheelOffset(i,selected,total,loop),depth=Math.abs(offset);
+  item.dataset.active=String(depth===0);item.dataset.neighbor=String(depth===1);
+  item.setAttribute("aria-hidden",String(depth!==0));item.style.setProperty("--wheel-y",offset);item.style.setProperty("--wheel-scale",depth===0?1:.91);item.style.setProperty("--wheel-z",depth===0?3:depth===1?2:0);
+  const action=item.querySelector("button");if(action)action.tabIndex=depth===0?0:-1;
+ });
+ const controls=root.parentElement.querySelector(".wheel-controls");
+ if(controls){controls.querySelector("[data-wheel-step='-1']").disabled=!loop&&selected===0;controls.querySelector("[data-wheel-step='1']").disabled=!loop&&selected===total-1}
+ return true;
+}
+function bindWheel(root){
+ if(!root||root.dataset.bound)return;root.dataset.bound="true";
+ const step=dir=>setWheelIndex(root,Number(root.dataset.wheelCurrent)+dir);
+ let lastWheel=0,touch=null;
+ root.addEventListener("wheel",e=>{
+  if(root.dataset.wheel==="achievement"||e.ctrlKey||Math.abs(e.deltaY)<8)return;
+  const current=Number(root.dataset.wheelCurrent),total=root.children.length,dir=Math.sign(e.deltaY);
+  if(root.dataset.wheelLoop!=="true"&&(current+dir<0||current+dir>=total))return;
+  if(total<2)return;e.preventDefault();if(performance.now()-lastWheel<260)return;lastWheel=performance.now();step(dir);
+ },{passive:false});
+ root.addEventListener("keydown",e=>{const dir=["ArrowDown","ArrowRight"].includes(e.key)?1:["ArrowUp","ArrowLeft"].includes(e.key)?-1:0;if(dir&&step(dir)){e.preventDefault();root.focus({preventScroll:true})}});
+ root.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touch={x:t.clientX,y:t.clientY}},{passive:true});
+ root.addEventListener("touchend",e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;touch=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3)step(dx<0?1:-1)},{passive:true});
+ root.addEventListener("click",e=>{const item=e.target.closest(".wheel-item");if(item&&item.dataset.active!=="true"){e.preventDefault();e.stopPropagation();setWheelIndex(root,Number(item.dataset.wheelIndex));root.focus({preventScroll:true})}},true);
+ const controls=root.parentElement.querySelector(".wheel-controls");
+ controls?.querySelectorAll("[data-wheel-step]").forEach(btn=>btn.addEventListener("click",()=>{step(Number(btn.dataset.wheelStep));root.focus({preventScroll:true})}));
+}
+function articleWheel(){
+ const list=posts.slice(0,5);if(!list.length)return postList(list);
+ const markup=wheelMarkup(list,0,false,"article",(item,i)=>postCard(item).replace('<button class="post"', '<button tabindex="'+(i===0?0:-1)+'" class="post"'));
+ return markup+(list.length>1?'<div class="wheel-controls"><button type="button" class="wheel-nav" data-wheel-step="-1" aria-label="上一篇" disabled>⌃</button><button type="button" class="wheel-nav" data-wheel-step="1" aria-label="下一篇">⌄</button></div>':"");
+}
 function achievementMarkup(){
- const item=achievements[achievementIndex];
- return item?'<div class="achievement-slide"><h3>'+esc(item.title)+'</h3>'+(item.body?'<p>'+esc(item.body)+'</p>':'')+'</div>':'<p class="muted-note">'+esc(cmsError||(!cmsLoaded?"載入中…":"尚未新增成就"))+'</p>';
+ return achievements.length?wheelMarkup(achievements,achievementIndex,true,"achievement",item=>'<article class="achievement-slide"><h3>'+esc(item.title)+'</h3>'+(item.body?'<p>'+esc(item.body)+'</p>':'')+'</article>'):'<p class="muted-note">'+esc(cmsError||(!cmsLoaded?"載入中…":"尚未新增成就"))+'</p>';
 }
 function achievementsPanel(){
- const many=achievements.length>1;
- return '<section class="panel achievement-panel" id="home-achievements" aria-labelledby="achievement-heading"><div class="achievement-head"><h2 id="achievement-heading">成就</h2>'+(many?'<button class="achievement-pause secondary" type="button" id="achievement-pause" aria-pressed="'+achievementPaused+'">'+(achievementPaused?"繼續":"暫停")+'</button>':'')+'</div><div class="achievement-display" id="achievement-display" aria-live="off" tabindex="0">'+achievementMarkup()+'</div>'+(many?'<div class="achievement-footer"><span class="achievement-count" id="achievement-count">'+(achievementIndex+1)+' / '+achievements.length+'</span><div class="achievement-progress" aria-hidden="true"><i id="achievement-progress" style="--achievement-progress:'+((achievementIndex+1)/achievements.length*100)+'%"></i></div></div>':'<div class="achievement-footer" aria-hidden="true"></div>')+'</section>';
+ return '<section class="panel achievement-panel" id="home-achievements" aria-labelledby="achievement-heading"><h2 id="achievement-heading">成就</h2><div class="achievement-display" id="achievement-display" aria-live="off">'+achievementMarkup()+'</div></section>';
 }
+function visitPanel(){return '<section class="panel visit-panel" aria-labelledby="visit-heading" title="每次瀏覽工作階段計一次"><div><h2 id="visit-heading">累計造訪</h2></div><strong id="visit-count" aria-live="polite">'+(visitCount===null?"—":visitCount.toLocaleString("zh-TW"))+'<span> 次</span></strong></section>'}
+function updateVisitPanel(){const el=document.querySelector("#visit-count");if(el)el.innerHTML=(visitCount===null?"—":visitCount.toLocaleString("zh-TW"))+'<span> 次</span>'}
 function newsPanel(){return '<section class="panel news-panel" id="home-news" aria-labelledby="news-heading"><h2 class="status" id="news-heading">近期目標</h2><h3>'+esc(news.title)+'</h3><p>'+esc(news.body)+'</p></section>'}
 function nextAchievementIndex(index,total){return total>0?(index+1)%total:0}
 function stopAchievements(){clearInterval(achievementTimer);achievementTimer=0}
 function scheduleAchievements(){
- stopAchievements();if(document.hidden||achievementPaused||achievements.length<2||!document.querySelector("#home-achievements"))return;
+ stopAchievements();if(document.hidden||achievements.length<2||!document.querySelector("#home-achievements"))return;
  achievementTimer=setInterval(()=>{
-  const display=document.querySelector("#achievement-display");
-  if(!display){stopAchievements();return}
-  achievementIndex=nextAchievementIndex(achievementIndex,achievements.length);
-  display.innerHTML=achievementMarkup();document.querySelector("#achievement-count").textContent=(achievementIndex+1)+" / "+achievements.length;document.querySelector("#achievement-progress").style.setProperty("--achievement-progress",((achievementIndex+1)/achievements.length*100)+"%");
+  const wheel=document.querySelector(".achievement-wheel");
+  if(!wheel){stopAchievements();return}
+  achievementIndex=nextAchievementIndex(Number(wheel.dataset.wheelCurrent),achievements.length);
+  setWheelIndex(wheel,achievementIndex);
  },3000);
 }
 function mountAchievements(){
- const pause=document.querySelector("#achievement-pause");
- if(pause)pause.addEventListener("click",()=>{achievementPaused=!achievementPaused;pause.textContent=achievementPaused?"繼續":"暫停";pause.setAttribute("aria-pressed",String(achievementPaused));scheduleAchievements()});
+ bindWheel(document.querySelector(".achievement-wheel"));
  scheduleAchievements();
 }
+function mountArticleWheel(){bindWheel(document.querySelector(".article-wheel"))}
 function refreshHomeCards(){
  const achievementsMount=document.querySelector("#home-achievements"),newsMount=document.querySelector("#home-news");
  achievementIndex=0;
@@ -60,11 +110,11 @@ function refreshHomeCards(){
  mountAchievements();
 }
 document.addEventListener("visibilitychange",scheduleAchievements);
-function home(){return '<section class="hero"><div class="hero-text"><p class="eyebrow typewriter"><span class="typewriter-reader">HELLO, WORLD.</span><span class="prompt" aria-hidden="true">&gt;_</span><span class="typed-line" aria-hidden="true"><span class="typed-text">HELLO, WORLD.</span><span class="typewriter-caret"></span></span></p><h1>Hi, I&#39;m <span>Rueith.</span></h1><p class="hero-slogan">比賽，就應該全心全意投入</p><p class="intro">從一個想法開始，嘗試把它變成現實。</p><div class="holiday-home-greeting">Merry Christmas!</div></div><div class="tech-art"><div class="board"><div class="radar-ring radar-outer"></div><div class="radar-ring radar-inner"></div><div class="trace trace-a"></div><div class="trace trace-b"></div><div class="trace trace-c"></div><div class="trace trace-d"></div><div class="trace trace-e"></div><div class="trace trace-f"></div><div class="trace trace-g"></div><div class="trace trace-h"></div><div class="chip-dock"></div><div class="chip-carrier"><a class="chip skill-entry" href="#skills" aria-label="開啟技能樹 Skill Tree" title="開啟技能樹"><div class="chip-frame avatar-chip-frame"><img src="/avatar.webp" alt="Rueith 的頭像" width="108" height="108"><span class="chip-scan"></span></div><span>SKILL TREE<span class="chip-light"></span></span></a></div><div class="board-dot dot-a"></div><div class="board-dot dot-b"></div><div class="board-dot dot-c"></div><div class="board-dot dot-d"></div></div></div></section>'+homePortfolio()+'<div class="dashboard"><section><div class="section-head"><div><p class="section-kicker">BLOG</p><h2>最新文章</h2></div><a class="link-more" href="#blog">查看所有文章</a></div><div class="posts" id="home-posts">'+postList(posts.slice(0,3))+'</div></section><aside class="sidebar">'+newsPanel()+achievementsPanel()+'<section class="panel contact-panel" aria-labelledby="contact-heading"><h2 id="contact-heading">Contact</h2><div class="contact-links"><a class="profile-link contact-link" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">&gt;_</span><strong>GitHub</strong><span class="contact-handle">Rueith</span></a><a class="profile-link contact-link" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">▶</span><strong>YouTube</strong><span class="contact-handle">@Rueith</span></a><div id="profile-extra-links">'+profileLinkMarkup()+'</div></div></section></aside></div>'}
+function home(){return '<section class="hero"><div class="hero-text"><p class="eyebrow typewriter"><span class="typewriter-reader">HELLO, WORLD.</span><span class="prompt" aria-hidden="true">&gt;_</span><span class="typed-line" aria-hidden="true"><span class="typed-text">HELLO, WORLD.</span><span class="typewriter-caret"></span></span></p><h1>Hi, I&#39;m <span>Rueith.</span></h1><p class="hero-slogan">比賽，就應該全心全意投入</p><p class="intro">從一個想法開始，嘗試把它變成現實。</p><div class="holiday-home-greeting">Merry Christmas!</div></div><div class="tech-art"><div class="board"><div class="radar-ring radar-outer"></div><div class="radar-ring radar-inner"></div><div class="trace trace-a"></div><div class="trace trace-b"></div><div class="trace trace-c"></div><div class="trace trace-d"></div><div class="trace trace-e"></div><div class="trace trace-f"></div><div class="trace trace-g"></div><div class="trace trace-h"></div><div class="chip-dock"></div><div class="chip-carrier"><a class="chip skill-entry" href="#skills" aria-label="開啟技能樹 Skill Tree" title="開啟技能樹"><div class="chip-frame avatar-chip-frame"><img src="/avatar.webp" alt="Rueith 的頭像" width="108" height="108"><span class="chip-scan"></span></div><span>SKILL TREE<span class="chip-light"></span></span></a></div><div class="board-dot dot-a"></div><div class="board-dot dot-b"></div><div class="board-dot dot-c"></div><div class="board-dot dot-d"></div></div></div></section><div class="dashboard"><section class="home-main-column">'+homePortfolio()+'<div class="section-head home-blog-heading"><div><p class="section-kicker">BLOG</p><h2>最新文章</h2></div><a class="link-more" href="#blog">查看所有文章</a></div><div class="posts" id="home-posts">'+articleWheel()+'</div>'+visitPanel()+'</section><aside class="sidebar">'+newsPanel()+achievementsPanel()+'<section class="panel contact-panel" aria-labelledby="contact-heading"><h2 id="contact-heading">Contact</h2><div class="contact-links"><a class="profile-link contact-link" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">&gt;_</span><strong>GitHub</strong><span class="contact-handle">Rueith</span></a><a class="profile-link contact-link" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">▶</span><strong>YouTube</strong><span class="contact-handle">@Rueith</span></a><div id="profile-extra-links">'+profileLinkMarkup()+'</div></div></section></aside></div>'}
 function about(){return head("ABOUT","關於我","一個記錄興趣、作品與成長的地方。")+'<div class="about-grid"><section class="panel about-copy"><div class="profile-row"><img class="avatar" src="./avatar.webp" alt="Rueith 的頭像"><div><h2 style="margin:0">Rueith</h2><p class="profile-intro">'+esc(profileIntro)+'</p></div></div><p class="about-bio">'+esc(aboutBio)+'</p><div class="tags"><span class="tag">#3D建模</span><span class="tag">#攝影</span><span class="tag">#程式開發</span><span class="tag">#影片</span></div></section><section class="panel about-copy"><h2>聯絡與社群</h2><p><a class="secondary" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer">GitHub · Rueith</a></p><p><a class="secondary youtube-button" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer">YouTube · Rueith 叡靈</a></p><div id="about-extra-links">'+aboutLinkMarkup()+'</div><a class="secondary" href="#projects">瀏覽作品</a></section></div>'}
 function kindIcon(kind){const icon=kinds[kind]?.icon||"folder";return '<span class="kind-icon '+esc(icon)+'" aria-hidden="true">'+(icon==="code"?'<span class="code-glyph">&lt;/&gt;</span>':'<i></i>')+'</span>'}
 function count(kind){return works.filter(w=>w.kind===kind).length}
-function homePortfolio(){return '<section class="home-portfolio"><div class="section-head"><h2>探索作品</h2><a class="link-more" href="#projects">查看作品集</a></div><div class="category-grid">'+Object.entries(kinds).map(([id,k])=>'<a href="#projects/'+esc(id)+'" class="category-card">'+kindIcon(id)+'<div><h3>'+esc(k.label)+'</h3>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div><span class="category-count" data-kind="'+esc(id)+'">'+(loaded?count(id)+' 件':'—')+'</span></a>').join("")+'</div></section>'}
+function homePortfolio(){return '<section class="home-portfolio"><div class="section-head"><h2>探索作品</h2></div><div class="category-grid">'+Object.entries(kinds).map(([id,k])=>'<a href="#projects/'+esc(id)+'" class="category-card" aria-label="'+esc(k.label)+'，瀏覽作品">'+kindIcon(id)+'<div class="category-info"><h3>'+esc(k.label)+'</h3>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div><span class="category-count" data-kind="'+esc(id)+'">'+(loaded?count(id)+' 件':'—')+'</span></a>').join("")+'</div></section>'}
 function codeStack(w){return w.stack?'<div class="project-stack"><span>'+esc(w.stack)+'</span></div>':""}
 function codeArt(w){return '<div class="code-cover" aria-hidden="true">'+(kinds[w.kind]?.icon==="code"?'<span>&lt;/&gt;</span>':kindIcon(w.kind))+'</div>'}
 function galleryCard(w){
@@ -197,7 +247,7 @@ function finishHolidayMusic(gesture=false){
 }
 function cancelPendingHolidayMusic(){if(holidayMusicState==="pending")finishHolidayMusic()}
 function musicTrackEnded(){
- if(holidayMusicLocked()){if(holidayMusicState==="active"&&musicSrc===HOLIDAY_TRACK.src&&music.ended)finishHolidayMusic();return}
+ if(holidayMusicLocked()){if(holidayMusicState==="active"&&musicSrc===HOLIDAY_TRACK.src&&music.ended){finishHolidayMusic();if(typeof exitHolidayNow==="function")exitHolidayNow()}return}
  stepMusic(1);
 }
 function configurePresentation(){
@@ -262,12 +312,25 @@ function showWelcome({preview=false}={}){
   }catch(err){if(active())fallback("GIF 無法播放："+err.message)}
  })();
 }
-musicToggle.addEventListener("click",()=>{if(music.paused){setMusicPreference("on");playMusic(true)}else if(holidayMusicState==="active"){setMusicPreference("on");exitHolidayNow();finishHolidayMusic(true)}else{++musicAttempt;setMusicPreference("off");musicNeedsGesture=false;musicNotice="";music.pause();syncMusicButton()}});
+musicToggle.addEventListener("click",()=>{if(music.paused){setMusicPreference("on");playMusic(true)}else if(holidayMusicState==="active"){setMusicPreference("off");exitHolidayNow();finishHolidayMusic()}else{++musicAttempt;setMusicPreference("off");musicNeedsGesture=false;musicNotice="";music.pause();syncMusicButton()}});
 prevSong.addEventListener("click",()=>{setMusicPreference("on");stepMusic(-1,true)});
 nextSong.addEventListener("click",()=>{setMusicPreference("on");stepMusic(1,true)});
 musicVolume.addEventListener("input",()=>{try{localStorage.setItem("orbit-bgm-volume",musicVolume.value)}catch{}applyMusicVolume(true);syncMusicButton()});
 minimizePlayer.addEventListener("click",()=>{const collapsed=player.classList.toggle("bgm-collapsed");minimizePlayer.setAttribute("aria-expanded",String(!collapsed));minimizePlayer.setAttribute("aria-label",collapsed?"展開播放器":"收合播放器");minimizePlayer.title=collapsed?"展開播放器":"收合播放器";minimizePlayer.firstElementChild.textContent=collapsed?"+":"−"});
 music.addEventListener("playing",()=>{musicIntroPlayed=true;musicNeedsGesture=false;musicNotice="";syncMusicButton()});music.addEventListener("play",syncMusicButton);music.addEventListener("pause",syncMusicButton);music.addEventListener("ended",musicTrackEnded);music.addEventListener("error",()=>{if(!musicSrc)return;musicNotice=holidayMusicLocked()?"聖誕歌曲無法播放，請重新整理":"無法播放此歌曲";syncMusicButton()});
+
+const musicSeek=document.querySelector("#bgm-seek"),musicElapsed=document.querySelector("#bgm-elapsed"),musicDuration=document.querySelector("#bgm-duration");
+function musicClock(seconds){if(!Number.isFinite(seconds)||seconds<0)return "0:00";const whole=Math.floor(seconds);return Math.floor(whole/60)+":"+String(whole%60).padStart(2,"0")}
+function syncMusicProgress(){
+ const ready=!!musicSrc&&Number.isFinite(music.duration)&&music.duration>0,elapsed=ready?Math.max(0,Math.min(music.duration,music.currentTime||0)):0;
+ musicSeek.disabled=!ready;musicSeek.max=ready?String(music.duration):"1";musicSeek.value=String(elapsed);
+ musicSeek.style.setProperty("--music-progress",ready?(elapsed/music.duration*100)+"%":"0%");
+ musicElapsed.textContent=musicClock(elapsed);musicDuration.textContent=ready?musicClock(music.duration):"—";
+ musicSeek.setAttribute("aria-valuetext",musicClock(elapsed)+" / "+(ready?musicClock(music.duration):"未知"));
+}
+musicSeek.addEventListener("input",()=>{if(musicSeek.disabled)return;try{music.currentTime=Number(musicSeek.value)}catch{}syncMusicProgress()});
+for(const event of ["loadedmetadata","durationchange","timeupdate","seeking","emptied","ended"])music.addEventListener(event,syncMusicProgress);
+syncMusicProgress();
 
 // Limited Christmas event: expiry is absolute Taipei time, not per visitor.
 const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=30000,HOLIDAY_SOUND_CHANCE=.035,HOLIDAY_SPLIT_CHANCE=.085,HOLIDAY_SPLIT_COOLDOWN=1400;
@@ -492,11 +555,11 @@ function postList(list){return list.length?list.map(postCard).join(""):cmsEmpty(
 function cmsManageLink(kind,label){return cmsOwner?'<div class="cms-page-actions"><a class="secondary" href="/admin#cms-'+kind+'">＋ 管理'+label+'</a></div>':""}
 function blog(){return head("BLOG","文章","用文字記錄生活、學習與每一次創作。")+cmsManageLink("posts","文章")+(posts.length?'<div class="toolbar" aria-label="文章分類"><button class="filter selected" data-filter="">全部</button>'+[...new Set(posts.map(p=>p.category))].map(x=>'<button class="filter" data-filter="'+esc(x)+'">'+esc(x)+'</button>').join("")+'</div>':"")+'<div id="blog-posts" class="posts">'+postList(posts)+'</div>'}
 const friendApplicationTemplate="站點名稱：\n站點描述：\n站點連結：\n頭像連結：";
-function friendApplication(){return '<section class="friend-application" aria-label="友站申請與規範"><div class="panel friend-apply"><h2>申請友站</h2><ol class="friend-steps"><li><strong>聯絡我</strong><p>透過首頁 Contact 與我聯絡，或在<a href="#guestbook">留言區</a>提出友站申請。</p></li><li><strong>提供網站資料</strong><p>複製以下範本，填寫你的站點資訊及公開頭像網址。</p><div class="friend-template"><label class="sr-only" for="friend-template">友站申請範本</label><textarea id="friend-template" readonly rows="4">'+esc(friendApplicationTemplate)+'</textarea><div class="friend-template-actions"><button type="button" class="secondary" id="copy-friend-template">複製範本</button><span id="friend-copy-status" role="status"></span></div></div></li><li><strong>等待確認</strong><p>確認資料與網站內容後，會將你的網站加入友站清單。</p></li></ol></div><div class="panel friend-rules"><h2>友站規範</h2><ul><li><strong>網站可正常瀏覽</strong><p>提供有效的網站及圖片連結，網站內容應可供訪客查看。</p></li><li><strong>尊重合法與安全</strong><p>不接受違法、侵權、惡意程式、色情或仇恨內容。</p></li><li><strong>友站連結維護</strong><p>若長期無法訪問、連結失效或內容違反規範，可能移除友站。</p></li><li><strong>歡迎互相連結</strong><p>也歡迎把 Rueith 的個人天地加入你的友站清單。</p></li></ul></div></section>'}
+function friendApplication(){return '<section class="friend-application" aria-label="友站申請與規範"><div class="panel friend-apply"><h2>申請友站</h2><ol class="friend-steps"><li><strong>聯絡我</strong><p>透過首頁 Contact 與我聯絡，或在<a href="#guestbook">留言區</a>提出友站申請。</p></li><li><strong>提供網站資料</strong><p>複製以下範本，填寫你的站點資訊及公開頭像網址。</p><div class="friend-template"><label class="sr-only" for="friend-template">友站申請範本</label><textarea id="friend-template" readonly rows="4">'+esc(friendApplicationTemplate)+'</textarea><div class="friend-template-actions"><button type="button" class="secondary" id="copy-friend-template">複製範本</button><span id="friend-copy-status" role="status"></span></div></div></li><li><strong>等待確認</strong><p>確認資料與網站內容後，會將你的網站加入友站清單。</p></li></ol></div><div class="panel friend-rules"><h2>友站規範</h2><ul><li><strong>網站可正常瀏覽</strong><p>提供有效的網站及圖片連結，網站內容應可供訪客查看。</p></li><li><strong>尊重合法與安全</strong><p>不接受違法、侵權、惡意程式、色情或仇恨內容。</p></li><li><strong>友站連結維護</strong><p>若長期無法訪問、連結失效或內容違反規範，可能移除友站。</p></li><li><strong>歡迎互相連結</strong><p>也歡迎把 Rueith&#39;s Personal Website 加入你的友站清單。</p></li></ul></div></section>'}
 async function copyFriendTemplate(){const field=document.querySelector("#friend-template"),status=document.querySelector("#friend-copy-status");if(!field||!status)return;try{await navigator.clipboard.writeText(field.value);status.textContent="已複製"}catch{field.focus();field.select();field.setSelectionRange(0,field.value.length);status.textContent="已選取，請手動複製"}}
 function friends(){return head("FRIENDS","友站連結","收藏值得探索的個人網站，與更多創作者相遇。")+cmsManageLink("friends","友站")+'<h2 class="friend-list-heading">友站清單</h2>'+(friendSites.length?'<div class="friends-grid">'+friendSites.map(f=>'<a class="panel friend-card" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+(f.image?'<div class="friend-cover"><img src="'+esc(f.image)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-friend-image></div>':'')+'<div><h2>'+esc(f.name)+'</h2><p class="meta">'+esc(linkDomain(f.url))+'</p></div><span class="friend-arrow" aria-hidden="true">↗</span>'+(f.description?'<p class="friend-description">'+esc(f.description)+'</p>':"")+'</a>').join("")+'</div>':cmsEmpty("目前沒有友站"))+friendApplication()}
 function experience(){return head("EXPERIENCE","經歷","記錄我的參賽、活動、獲獎與學習歷程。")+cmsManageLink("experiences","經歷")+(experiences.length?'<div class="experience-list">'+experiences.map(item=>'<article class="panel experience-entry"><div class="experience-meta">'+(item.period?'<span class="experience-period">'+esc(item.period)+'</span>':"")+(item.category?'<span class="tag">'+esc(item.category)+'</span>':"")+'</div><h2>'+esc(item.title)+'</h2>'+(item.details?'<p class="experience-details">'+esc(item.details)+'</p>':"")+'</article>').join("")+'</div>':cmsEmpty("尚未新增經歷"))}
-async function loadCms(){reserveHolidayMusic();try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();queueHoliday();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));refreshHomeCards();observeReveals()}}else if(["blog","friends","experience","skills","thanks"].includes(page)){if(page==="skills"&&(currentPageTransition||currentSkillFlight)){const pending=currentPageTransition?.finished||currentSkillFlight?.flight.finished;pending?.catch(()=>{}).finally(()=>{if((location.hash.slice(1)||"home").split("/")[0]==="skills")render(true)})}else render(true)}}
+async function loadCms(){reserveHolidayMusic();try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();queueHoliday();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=articleWheel();mountArticleWheel();refreshHomeCards();observeReveals()}}else if(["blog","friends","experience","skills","thanks"].includes(page)){if(page==="skills"&&(currentPageTransition||currentSkillFlight)){const pending=currentPageTransition?.finished||currentSkillFlight?.flight.finished;pending?.catch(()=>{}).finally(()=>{if((location.hash.slice(1)||"home").split("/")[0]==="skills")render(true)})}else render(true)}}
 function thanks(){return '<div class="page-head"><p class="eyebrow">SPECIAL THANKS</p><h1>特別感謝</h1></div>'+cmsManageLink("thanks","特別感謝")+(thanksCards.length?'<div class="thanks-grid">'+thanksCards.map(item=>'<article class="panel thanks-card">'+(item.image?'<div class="thanks-photo"><img src="'+esc(item.image)+'" alt="'+esc(item.title)+'" loading="lazy" decoding="async"></div>':"")+'<div class="thanks-copy"><h2>'+esc(item.title)+'</h2><p>'+esc(item.body)+'</p></div></article>').join("")+'</div>':"")}
 function guestbook(){return head("GUESTBOOK","留言區","想打聲招呼、分享想法或交流作品？歡迎在這裡留言。")+'<div id="guestbook-content" aria-live="polite"><div class="panel empty"><p>正在載入留言…</p></div></div>'}
 function commentList(comments){return comments.length?comments.map(row=>'<article class="panel guest-comment"><div class="guest-comment-head"><strong><span class="comment-avatar" aria-hidden="true">'+esc(Array.from(row.name)[0]||"?")+'</span>'+esc(row.name)+'</strong><time datetime="'+esc(row.createdAt)+'">'+esc(formatTime(row.createdAt))+'</time></div><p>'+esc(row.message)+'</p></article>').join(""):'<div class="panel empty"><p>目前還沒有留言，歡迎成為第一位留言的人。</p></div>'}
@@ -704,13 +767,12 @@ async function api(path,opts){
  return data
 }
 async function loadVisitCount(){
- const node=document.querySelector("#visit-count");if(!node)return;
  let id=crypto.randomUUID(),counted=false;
  try{id=sessionStorage.getItem("orbit-visit-id")||id;sessionStorage.setItem("orbit-visit-id",id);counted=sessionStorage.getItem("orbit-visit-counted")===id}catch{}
  try{
   const data=await api("/api/visits",counted?undefined:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
-  if(Number.isSafeInteger(data.count)&&data.count>=0){node.textContent=data.count.toLocaleString("zh-TW");try{sessionStorage.setItem("orbit-visit-counted",id)}catch{}}
- }catch{node.textContent="—"}
+  if(Number.isSafeInteger(data.count)&&data.count>=0){visitCount=data.count;updateVisitPanel();try{sessionStorage.setItem("orbit-visit-counted",id)}catch{}}
+ }catch{updateVisitPanel()}
 }
 async function loadPortfolio(){try{const d=await api("/api/portfolio");applyCategories(d);works=d.works;syncStatus=d.youtube;siteLinks=d.links||[];hardwareItems=d.hardware||[];hardwareGroups=d.hardwareGroups||[];canManageLinks=ownerView&&d.canManageLinks===true;portfolioError=""}catch(e){portfolioError="暫時無法載入作品，請稍後重新整理。"}finally{loaded=true;if(location.pathname!=="/admin"){const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const section=document.querySelector(".home-portfolio");if(section)section.outerHTML=homePortfolio();observeReveals()}else if(page==="projects"||page==="hardware")render(true);updatePublicLinks()}}}
 function formatTime(t){return t?new Date(t).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}):"尚未執行"}
@@ -1015,7 +1077,7 @@ const pages={home,about,skills:skillsPage,experience,projects:projectPage,hardwa
 function render(refresh=false,scrollTarget=null){const oldCore=content.querySelector(".skill-core-wrap"),oldCoreRect=refresh&&oldCore?oldCore.getBoundingClientRect():null,wasCentered=oldCoreRect&&Math.abs(oldCoreRect.top+oldCoreRect.height/2-innerHeight/2)<70;stopSkillNetwork();stopAchievements();renderSiteBanner();const [page,category]=(location.pathname==="/admin"?"admin":(location.hash.slice(1)||"home")).split("/");const key=page==="admin"?(ownerView&&location.pathname==="/admin"?"admin":"home"):Object.hasOwn(pages,page)?page:"home";content.innerHTML=key==="projects"?projectPage(category):key==="hardware"?hardwarePage(category):pages[key]();document.querySelectorAll("nav a").forEach(a=>{const active=a.dataset.page===key;a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});document.querySelector("header").classList.remove("open");document.querySelector("#menu").setAttribute("aria-expanded","false");if(key==="skills"&&(scrollTarget==="skill"||wasCentered||(!refresh&&!scrollTarget)))positionCpu(".skill-core-wrap");
 else if(key==="home"&&scrollTarget==="home-cpu")positionCpu(".chip-dock",returnCpuY(homeSkillAnchor,innerHeight));
 else if(!refresh)window.scrollTo({top:0,behavior:"instant"});
-mountMotion(key);if(key==="home")mountAchievements();if(key==="admin")loadAdmin();else if(key==="guestbook")loadGuestbook();else if(key==="skills")mountSkillNetwork();}
+mountMotion(key);if(key==="home"){mountAchievements();mountArticleWheel()}if(key==="admin")loadAdmin();else if(key==="guestbook")loadGuestbook();else if(key==="skills")mountSkillNetwork();}
 function show(p){if(!p)return;dialog.classList.remove("media-dialog");document.querySelector("#detail-content").innerHTML='<article class="article-content">'+(p.images?.length?'':thumb(p))+'<p class="meta">'+esc(postMeta(p))+'</p><h2>'+esc(p.title)+'</h2><div class="article-body">'+esc(p.body)+'</div>'+(p.images?.length?'<div class="post-article-images">'+p.images.map((src,i)=>'<a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(src)+'" alt="'+esc(p.title)+' — 圖片 '+(i+1)+'" loading="lazy"></a>').join('')+'</div>':'')+'</article>';dialog.showModal()}
 content.addEventListener("error",e=>{if(e.target.matches?.("img[data-friend-image]")){const cover=e.target.closest(".friend-cover");if(cover)cover.hidden=true;else e.target.hidden=true}},true);
 content.addEventListener("click",e=>{const btn=e.target.closest("button");if(!btn)return;if(btn.id==="copy-friend-template"){copyFriendTemplate();return}if(btn.hasAttribute("data-skill-id")){selectSkill(btn.dataset.skillId);return}if(btn.hasAttribute("data-cms-edit"))editCms(btn.dataset.cmsKind,btn.dataset.cmsEdit);if(btn.hasAttribute("data-cms-delete"))deleteCms(btn.dataset.cmsKind,btn.dataset.cmsDelete,btn);if(btn.hasAttribute("data-group-edit"))editHardwareGroup(btn.dataset.groupEdit);if(btn.hasAttribute("data-group-delete"))deleteHardwareGroup(btn.dataset.groupDelete,btn);if(btn.hasAttribute("data-hardware-edit"))editHardware(btn.dataset.hardwareEdit);if(btn.hasAttribute("data-hardware-delete"))deleteHardware(btn.dataset.hardwareDelete,btn);if(btn.hasAttribute("data-link-edit"))editLink(btn.dataset.linkEdit);if(btn.hasAttribute("data-link-delete"))deleteLink(btn.dataset.linkDelete,btn);if(btn.hasAttribute("data-edit"))editWork(btn.dataset.edit);if(btn.hasAttribute("data-remove"))removeWork(btn.dataset.remove,btn);if(btn.hasAttribute("data-post"))show(posts.find(p=>p.id===btn.dataset.post));if(btn.hasAttribute("data-work"))showWork(works[Number(btn.dataset.work)]);if(btn.hasAttribute("data-filter")){document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("selected",b===btn));document.querySelector("#blog-posts").innerHTML=postList(posts.filter(p=>btn.dataset.filter===""||p.category===btn.dataset.filter));observeReveals()}});
@@ -1064,7 +1126,7 @@ const revealObserver="IntersectionObserver" in window?new IntersectionObserver(e
 },{threshold:.08}):null;
 function observeReveals(){
  if(!motionOn||!revealObserver)return;
- content.querySelectorAll(".category-card,.gallery-card,.hardware-group-panel,.post,.friend-card,.thanks-card,.experience-entry,.sidebar .panel,.about-grid .panel,.gallery-empty").forEach((el,i)=>{
+ content.querySelectorAll(".category-card,.gallery-card,.hardware-group-panel,.post:not(.article-wheel .post),.friend-card,.thanks-card,.experience-entry,.sidebar .panel,.about-grid .panel,.gallery-empty").forEach((el,i)=>{
   if(el.classList.contains("motion-visible")||el.classList.contains("motion-pending"))return;
   el.style.setProperty("--reveal-delay",Math.min(i%6,4)*65+"ms");
   if(el.getBoundingClientRect().top<window.innerHeight*.95){el.classList.add("motion-visible")}else{el.classList.add("motion-pending");revealObserver.observe(el)}

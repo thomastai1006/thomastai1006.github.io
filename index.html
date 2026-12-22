@@ -1,23 +1,25 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="個人介紹、作品與生活札記。"><meta name="theme-color" content="#08080a"><title>Rueith的個人天地</title>
-<link rel="icon" type="image/webp" href="/avatar.webp"><link rel="apple-touch-icon" href="/avatar.webp"><link rel="stylesheet" href="/style.css?v=a6a9300654f8">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="個人介紹、作品與生活札記。"><meta name="theme-color" content="#08080a"><title>Rueith's Personal Website</title>
+<link rel="icon" type="image/webp" href="/avatar.webp"><link rel="apple-touch-icon" href="/avatar.webp"><link rel="stylesheet" href="/style.css?v=d2833cb93476">
 </head>
 <body data-owner="false" data-backend="https://my-orbit-portfolio.baihu-0680.chatgpt.site">
 <div class="ambient" aria-hidden="true"><canvas id="particles"></canvas></div>
-<header><a class="brand" href="#home" aria-label="Rueith 個人天地首頁"><img class="brand-logo" src="/brand-logo.webp" alt="Rueith." width="2048" height="800"></a>
+<svg class="brand-filter" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="brand-white-filter" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="luminance"/><feComponentTransfer in="luminance" result="dark-threshold"><feFuncA type="discrete" tableValues="1 1 1 0 0 0 0 0 0 0"/></feComponentTransfer><feComposite in="dark-threshold" in2="SourceAlpha" operator="in" result="dark-strokes"/><feFlood flood-color="#f7f8fa" result="white"/><feComposite in="white" in2="dark-strokes" operator="in" result="white-strokes"/><feComposite in="SourceGraphic" in2="dark-threshold" operator="out" result="colored-strokes"/><feMerge><feMergeNode in="colored-strokes"/><feMergeNode in="white-strokes"/></feMerge></filter></defs></svg>
+<header><a class="brand" href="#home" aria-label="Rueith&#39;s Personal Website 首頁"><img class="brand-logo" src="/brand-logo.webp" alt="Rueith." width="2048" height="800"></a>
 <nav aria-label="主選單"><a href="#home" data-page="home">首頁</a><a href="#about" data-page="about">關於我</a><a href="#skills" data-page="skills">技能樹</a><a href="#experience" data-page="experience">經歷</a><a href="#projects" data-page="projects">作品集</a><a href="#hardware" data-page="hardware">硬體設備</a><a href="#blog" data-page="blog">文章</a><a href="#friends" data-page="friends">友站</a><a href="#thanks" data-page="thanks">特別感謝</a><a href="#guestbook" data-page="guestbook">留言區</a></nav>
 <button id="theme" class="icon-btn" aria-label="切換白藍主題" title="切換白藍主題">☼</button>
 <button id="menu" class="icon-btn menu" aria-label="展開選單" aria-expanded="false">☰</button><div class="scroll-progress" aria-hidden="true"><span></span></div></header>
 <div id="site-banner" class="site-banner" hidden></div>
 <main id="content" tabindex="-1"></main>
-<footer><div class="footer-inner"><span>Rueith的個人天地</span><span>© <span id="year"></span> · 用好奇心記錄生活</span><span class="site-visits" title="每次瀏覽工作階段計一次">累計造訪 <strong id="visit-count" aria-live="polite">—</strong> 次</span><div class="footer-links"><div class="motion-control"><label for="motion-toggle">動畫模式</label><select id="motion-toggle" class="motion-toggle" aria-describedby="motion-mode-status"><option value="auto">自動</option><option value="full">完整動畫</option><option value="lite">省電模式</option><option value="off">關閉動畫</option></select><span id="motion-mode-status" class="motion-mode-status" aria-live="polite"></span></div><a href="#home">回到首頁</a></div></div></footer>
+<footer><div class="footer-inner"><span><strong>Rueith</strong>'s Personal Website</span><span>© <span id="year"></span> · 將天馬行空化為實際作品</span><div class="footer-links"><div class="motion-control"><label for="motion-toggle">動畫模式</label><select id="motion-toggle" class="motion-toggle" aria-describedby="motion-mode-status"><option value="auto">自動</option><option value="full">完整動畫</option><option value="lite">省電模式</option><option value="off">關閉動畫</option></select><span id="motion-mode-status" class="motion-mode-status" aria-live="polite"></span></div><a href="#home">回到首頁</a></div></div></footer>
 <audio id="site-bgm" preload="metadata" crossorigin="anonymous" playsinline></audio>
 <aside id="bgm-player" class="bgm-player" aria-label="背景音樂播放器" hidden>
  <div class="bgm-head"><span class="bgm-note" aria-hidden="true">♫</span><div class="bgm-track"><span class="bgm-label">BGM · SHUFFLE</span><strong id="bgm-title">尚未設定歌曲</strong></div><button id="bgm-minimize" class="bgm-control bgm-minimize" title="收合播放器" aria-label="收合播放器" aria-expanded="true" type="button"><span aria-hidden="true">−</span></button></div>
  <div id="bgm-body" class="bgm-body">
   <div class="bgm-transport"><button id="bgm-prev" class="bgm-control" type="button" aria-label="上一首" title="上一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5L8 12l11 7z"/></svg></button><button id="bgm-toggle" class="bgm-control bgm-play" type="button" aria-label="播放背景音樂" aria-pressed="false" title="播放背景音樂"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button><button id="bgm-next" class="bgm-control" type="button" aria-label="下一首" title="下一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l11 7-11 7z"/></svg></button><span id="bgm-status" class="bgm-status" role="status">尚無歌曲</span></div>
+  <div class="bgm-progress"><time id="bgm-elapsed">0:00</time><input id="bgm-seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="歌曲播放進度" disabled><time id="bgm-duration">—</time></div>
   <div class="bgm-volume"><label for="bgm-volume" title="音量"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9zm12 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span class="sr-only">音量</span></label><input id="bgm-volume" aria-label="音量" type="range" min="0" max="100" value="35"><output id="bgm-volume-value" for="bgm-volume">35%</output></div>
  </div>
 </aside>
@@ -25,5 +27,5 @@
 <div id="welcome-screen" class="welcome-screen" hidden><div class="welcome-panel" role="status" aria-labelledby="welcome-heading"><div id="welcome-visual" class="welcome-visual"><div class="welcome-chip" aria-hidden="true"><i></i><span>R</span></div></div><p class="eyebrow">loading…</p><h1 id="welcome-heading">Welcome.</h1><div class="welcome-progress" aria-hidden="true"></div></div></div>
 <dialog id="detail"><button class="close icon-btn" aria-label="關閉">×</button><div id="detail-content"></div></dialog>
 <script src="/welcome-gif.js?v=4c3b71fe0599"></script>
-<script src="/app.js?v=fab30a6a6669"></script>
+<script src="/app.js?v=5d61f36afa92"></script>
 </body></html>
