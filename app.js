@@ -35,7 +35,7 @@ function achievementsPanel(){
  const many=achievements.length>1;
  return '<section class="panel achievement-panel" id="home-achievements" aria-labelledby="achievement-heading"><div class="achievement-head"><h2 id="achievement-heading">成就</h2>'+(many?'<button class="achievement-pause secondary" type="button" id="achievement-pause" aria-pressed="'+achievementPaused+'">'+(achievementPaused?"繼續":"暫停")+'</button>':'')+'</div><div class="achievement-display" id="achievement-display" aria-live="off" tabindex="0">'+achievementMarkup()+'</div>'+(many?'<div class="achievement-footer"><span class="achievement-count" id="achievement-count">'+(achievementIndex+1)+' / '+achievements.length+'</span><div class="achievement-progress" aria-hidden="true"><i id="achievement-progress" style="--achievement-progress:'+((achievementIndex+1)/achievements.length*100)+'%"></i></div></div>':'<div class="achievement-footer" aria-hidden="true"></div>')+'</section>';
 }
-function newsPanel(){return '<section class="panel news-panel" id="home-news" aria-labelledby="news-heading"><h2 class="status" id="news-heading">我的近況</h2><h3>'+esc(news.title)+'</h3><p>'+esc(news.body)+'</p></section>'}
+function newsPanel(){return '<section class="panel news-panel" id="home-news" aria-labelledby="news-heading"><h2 class="status" id="news-heading">近期目標</h2><h3>'+esc(news.title)+'</h3><p>'+esc(news.body)+'</p></section>'}
 function nextAchievementIndex(index,total){return total>0?(index+1)%total:0}
 function stopAchievements(){clearInterval(achievementTimer);achievementTimer=0}
 function scheduleAchievements(){
@@ -60,7 +60,7 @@ function refreshHomeCards(){
  mountAchievements();
 }
 document.addEventListener("visibilitychange",scheduleAchievements);
-function home(){return '<section class="hero"><div class="hero-text"><p class="eyebrow typewriter"><span class="typewriter-reader">HELLO, WORLD.</span><span class="prompt" aria-hidden="true">&gt;_</span><span class="typed-line" aria-hidden="true"><span class="typed-text">HELLO, WORLD.</span><span class="typewriter-caret"></span></span></p><h1>Hi, I&#39;m <span>Rueith.</span></h1><p class="hero-slogan">比賽，就應該全心全意投入</p><p class="intro">記錄我的建模、攝影、程式與影片作品。<br>從一個想法開始，嘗試把它變成現實。</p><div class="holiday-home-greeting">Merry Christmas!</div></div><div class="tech-art"><div class="board"><div class="radar-ring radar-outer"></div><div class="radar-ring radar-inner"></div><div class="trace trace-a"></div><div class="trace trace-b"></div><div class="trace trace-c"></div><div class="trace trace-d"></div><div class="trace trace-e"></div><div class="trace trace-f"></div><div class="trace trace-g"></div><div class="trace trace-h"></div><div class="chip-dock"></div><div class="chip-carrier"><a class="chip skill-entry" href="#skills" aria-label="開啟技能樹 Skill Tree" title="開啟技能樹"><div class="chip-frame avatar-chip-frame"><img src="/avatar.webp" alt="Rueith 的頭像" width="108" height="108"><span class="chip-scan"></span></div><span>SKILL TREE<span class="chip-light"></span></span></a></div><div class="board-dot dot-a"></div><div class="board-dot dot-b"></div><div class="board-dot dot-c"></div><div class="board-dot dot-d"></div></div></div></section>'+homePortfolio()+'<div class="dashboard"><section><div class="section-head"><div><p class="section-kicker">BLOG</p><h2>最新文章</h2></div><a class="link-more" href="#blog">查看所有文章</a></div><div class="posts" id="home-posts">'+postList(posts.slice(0,3))+'</div></section><aside class="sidebar"><section class="panel contact-panel" aria-labelledby="contact-heading"><h2 id="contact-heading">Contact</h2><div class="contact-links"><a class="profile-link contact-link" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">&gt;_</span><strong>GitHub</strong><span class="contact-handle">Rueith</span></a><a class="profile-link contact-link" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">▶</span><strong>YouTube</strong><span class="contact-handle">@Rueith</span></a><div id="profile-extra-links">'+profileLinkMarkup()+'</div></div></section>'+achievementsPanel()+newsPanel()+'</aside></div>'}
+function home(){return '<section class="hero"><div class="hero-text"><p class="eyebrow typewriter"><span class="typewriter-reader">HELLO, WORLD.</span><span class="prompt" aria-hidden="true">&gt;_</span><span class="typed-line" aria-hidden="true"><span class="typed-text">HELLO, WORLD.</span><span class="typewriter-caret"></span></span></p><h1>Hi, I&#39;m <span>Rueith.</span></h1><p class="hero-slogan">比賽，就應該全心全意投入</p><p class="intro">從一個想法開始，嘗試把它變成現實。</p><div class="holiday-home-greeting">Merry Christmas!</div></div><div class="tech-art"><div class="board"><div class="radar-ring radar-outer"></div><div class="radar-ring radar-inner"></div><div class="trace trace-a"></div><div class="trace trace-b"></div><div class="trace trace-c"></div><div class="trace trace-d"></div><div class="trace trace-e"></div><div class="trace trace-f"></div><div class="trace trace-g"></div><div class="trace trace-h"></div><div class="chip-dock"></div><div class="chip-carrier"><a class="chip skill-entry" href="#skills" aria-label="開啟技能樹 Skill Tree" title="開啟技能樹"><div class="chip-frame avatar-chip-frame"><img src="/avatar.webp" alt="Rueith 的頭像" width="108" height="108"><span class="chip-scan"></span></div><span>SKILL TREE<span class="chip-light"></span></span></a></div><div class="board-dot dot-a"></div><div class="board-dot dot-b"></div><div class="board-dot dot-c"></div><div class="board-dot dot-d"></div></div></div></section>'+homePortfolio()+'<div class="dashboard"><section><div class="section-head"><div><p class="section-kicker">BLOG</p><h2>最新文章</h2></div><a class="link-more" href="#blog">查看所有文章</a></div><div class="posts" id="home-posts">'+postList(posts.slice(0,3))+'</div></section><aside class="sidebar">'+newsPanel()+achievementsPanel()+'<section class="panel contact-panel" aria-labelledby="contact-heading"><h2 id="contact-heading">Contact</h2><div class="contact-links"><a class="profile-link contact-link" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">&gt;_</span><strong>GitHub</strong><span class="contact-handle">Rueith</span></a><a class="profile-link contact-link" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">▶</span><strong>YouTube</strong><span class="contact-handle">@Rueith</span></a><div id="profile-extra-links">'+profileLinkMarkup()+'</div></div></section></aside></div>'}
 function about(){return head("ABOUT","關於我","一個記錄興趣、作品與成長的地方。")+'<div class="about-grid"><section class="panel about-copy"><div class="profile-row"><img class="avatar" src="./avatar.webp" alt="Rueith 的頭像"><div><h2 style="margin:0">Rueith</h2><p class="profile-intro">'+esc(profileIntro)+'</p></div></div><p class="about-bio">'+esc(aboutBio)+'</p><div class="tags"><span class="tag">#3D建模</span><span class="tag">#攝影</span><span class="tag">#程式開發</span><span class="tag">#影片</span></div></section><section class="panel about-copy"><h2>聯絡與社群</h2><p><a class="secondary" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer">GitHub · Rueith</a></p><p><a class="secondary youtube-button" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer">YouTube · Rueith 叡靈</a></p><div id="about-extra-links">'+aboutLinkMarkup()+'</div><a class="secondary" href="#projects">瀏覽作品</a></section></div>'}
 function kindIcon(kind){const icon=kinds[kind]?.icon||"folder";return '<span class="kind-icon '+esc(icon)+'" aria-hidden="true">'+(icon==="code"?'<span class="code-glyph">&lt;/&gt;</span>':'<i></i>')+'</span>'}
 function count(kind){return works.filter(w=>w.kind===kind).length}
@@ -187,12 +187,12 @@ function beginHolidayMusic(){
  holidayMusicState="active";syncMusicButton();
  if(musicPreference()!=="off")playMusic(false);
 }
-function finishHolidayMusic(){
+function finishHolidayMusic(gesture=false){
  if(!holidayMusicLocked())return;
  clearTimeout(holidayMusicTimer);holidayMusicTimer=0;holidayMusicState="done";
  ++musicAttempt;musicNeedsGesture=false;musicNotice="";music.pause();musicSrc="";music.removeAttribute("src");music.load();
  musicQueue=[];musicHistory=[];musicCursor=-1;
- if(musicTracks.length)stepMusic(1,false,musicPreference()!=="off");
+ if(musicTracks.length)stepMusic(1,gesture===true,musicPreference()!=="off");
  else syncMusicButton();
 }
 function cancelPendingHolidayMusic(){if(holidayMusicState==="pending")finishHolidayMusic()}
@@ -262,7 +262,7 @@ function showWelcome({preview=false}={}){
   }catch(err){if(active())fallback("GIF 無法播放："+err.message)}
  })();
 }
-musicToggle.addEventListener("click",()=>{if(music.paused){setMusicPreference("on");playMusic(true)}else{++musicAttempt;setMusicPreference("off");musicNeedsGesture=false;musicNotice="";music.pause();syncMusicButton()}});
+musicToggle.addEventListener("click",()=>{if(music.paused){setMusicPreference("on");playMusic(true)}else if(holidayMusicState==="active"){setMusicPreference("on");exitHolidayNow();finishHolidayMusic(true)}else{++musicAttempt;setMusicPreference("off");musicNeedsGesture=false;musicNotice="";music.pause();syncMusicButton()}});
 prevSong.addEventListener("click",()=>{setMusicPreference("on");stepMusic(-1,true)});
 nextSong.addEventListener("click",()=>{setMusicPreference("on");stepMusic(1,true)});
 musicVolume.addEventListener("input",()=>{try{localStorage.setItem("orbit-bgm-volume",musicVolume.value)}catch{}applyMusicVolume(true);syncMusicButton()});
@@ -391,7 +391,8 @@ function createHolidaySound(){
  }
  return {hit,stop};
 }
-let holidayQueued=false,holidayObserver=null,holidayCleanup=null,holidayWaitingCleanup=null;
+let holidayQueued=false,holidayObserver=null,holidayCleanup=null,holidayWaitingCleanup=null,holidayDropNow=null;
+function exitHolidayNow(){holidayWaitingCleanup?.();holidayDropNow?.()}
 function queueHoliday(){
  if(holidayQueued)return;
  if(!holidayActive()||!motionOn||location.pathname.startsWith("/admin")){cancelPendingHolidayMusic();return}
@@ -421,9 +422,11 @@ function launchHoliday(holidaySound){
  const finish=()=>{
   if(stopped)return;stopped=true;cancelAnimationFrame(frame);clearTimeout(timer);holidaySound?.stop();
   window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);
-  document.removeEventListener("visibilitychange",visibility);source.onload=source.onerror=null;layer?.remove();holidayCleanup=null;
+  document.removeEventListener("visibilitychange",visibility);source.onload=source.onerror=null;layer?.remove();holidayCleanup=null;holidayDropNow=null;
  };
  holidayCleanup=finish;
+ function drop(){if(stopped||exiting)return;if(!layer){finish();return}exiting=true;layer.dataset.phase="exit";holidaySound?.stop()}
+ holidayDropNow=drop;
  function visibility(){if(document.hidden)finish()}
  function measure(){
   if(!layer||!characters.length)return;
@@ -439,7 +442,7 @@ function launchHoliday(holidaySound){
  function tick(now){
   if(stopped)return;
   if(!motionOn||!holidayActive()){finish();return}
-  if(!exiting&&now-start>=HOLIDAY_DURATION){exiting=true;layer.dataset.phase="exit"} // No change to velocity: gravity alone carries the characters out.
+  if(!exiting&&now-start>=HOLIDAY_DURATION)drop() // No change to velocity: gravity alone carries the characters out.
   // Limit movement updates to about 30 fps, with no layout reads in this loop.
   if(now-last>=30){
    const dt=Math.min(.08,(now-last)/1000);last=now;
@@ -451,7 +454,7 @@ function launchHoliday(holidaySound){
     const child=holidaySplitChild(c,makeCharacter(),now,maxX,maxY,diameter);
     characters.push(child);layer.dataset.splits=String(Number(layer.dataset.splits||0)+1);
    }
-   if(impacts&&holidaySound?.hit(impacts,now))layer.dataset.soundHits=String(Number(layer.dataset.soundHits||0)+1);
+   if(!exiting&&impacts&&holidaySound?.hit(impacts,now))layer.dataset.soundHits=String(Number(layer.dataset.soundHits||0)+1);
    for(const c of characters)c.el.style.transform=holidayTransform(c);
    if(exiting){characters=characters.filter(c=>{if(c.y>=screenHeight){c.el.remove();return false}return true});if(!characters.length){finish();return}}
   }
@@ -494,7 +497,7 @@ async function copyFriendTemplate(){const field=document.querySelector("#friend-
 function friends(){return head("FRIENDS","友站連結","收藏值得探索的個人網站，與更多創作者相遇。")+cmsManageLink("friends","友站")+'<h2 class="friend-list-heading">友站清單</h2>'+(friendSites.length?'<div class="friends-grid">'+friendSites.map(f=>'<a class="panel friend-card" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+(f.image?'<div class="friend-cover"><img src="'+esc(f.image)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-friend-image></div>':'')+'<div><h2>'+esc(f.name)+'</h2><p class="meta">'+esc(linkDomain(f.url))+'</p></div><span class="friend-arrow" aria-hidden="true">↗</span>'+(f.description?'<p class="friend-description">'+esc(f.description)+'</p>':"")+'</a>').join("")+'</div>':cmsEmpty("目前沒有友站"))+friendApplication()}
 function experience(){return head("EXPERIENCE","經歷","記錄我的參賽、活動、獲獎與學習歷程。")+cmsManageLink("experiences","經歷")+(experiences.length?'<div class="experience-list">'+experiences.map(item=>'<article class="panel experience-entry"><div class="experience-meta">'+(item.period?'<span class="experience-period">'+esc(item.period)+'</span>':"")+(item.category?'<span class="tag">'+esc(item.category)+'</span>':"")+'</div><h2>'+esc(item.title)+'</h2>'+(item.details?'<p class="experience-details">'+esc(item.details)+'</p>':"")+'</article>').join("")+'</div>':cmsEmpty("尚未新增經歷"))}
 async function loadCms(){reserveHolidayMusic();try{applyCms(await api("/api/content"))}catch{cmsLoaded=true;cmsError="暫時無法載入內容，請稍後重新整理。"}if(location.pathname==="/admin")return;showWelcome();queueHoliday();const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const el=document.querySelector("#home-posts");if(el){el.innerHTML=postList(posts.slice(0,3));refreshHomeCards();observeReveals()}}else if(["blog","friends","experience","skills","thanks"].includes(page)){if(page==="skills"&&(currentPageTransition||currentSkillFlight)){const pending=currentPageTransition?.finished||currentSkillFlight?.flight.finished;pending?.catch(()=>{}).finally(()=>{if((location.hash.slice(1)||"home").split("/")[0]==="skills")render(true)})}else render(true)}}
-function thanks(){return '<div class="page-head"><p class="eyebrow">SPECIAL THANKS</p><h1>特別感謝</h1></div>'+cmsManageLink("thanks","特別感謝")+(thanksCards.length?'<div class="thanks-grid">'+thanksCards.map(item=>'<article class="panel thanks-card"><div class="thanks-photo">'+(item.image?'<img src="'+esc(item.image)+'" alt="'+esc(item.title)+'" loading="lazy" decoding="async">':'<span>照片待新增</span>')+'</div><div class="thanks-copy"><h2>'+esc(item.title)+'</h2><p>'+esc(item.body)+'</p></div></article>').join("")+'</div>':cmsEmpty("尚未新增特別感謝"))}
+function thanks(){return '<div class="page-head"><p class="eyebrow">SPECIAL THANKS</p><h1>特別感謝</h1></div>'+cmsManageLink("thanks","特別感謝")+(thanksCards.length?'<div class="thanks-grid">'+thanksCards.map(item=>'<article class="panel thanks-card">'+(item.image?'<div class="thanks-photo"><img src="'+esc(item.image)+'" alt="'+esc(item.title)+'" loading="lazy" decoding="async"></div>':"")+'<div class="thanks-copy"><h2>'+esc(item.title)+'</h2><p>'+esc(item.body)+'</p></div></article>').join("")+'</div>':"")}
 function guestbook(){return head("GUESTBOOK","留言區","想打聲招呼、分享想法或交流作品？歡迎在這裡留言。")+'<div id="guestbook-content" aria-live="polite"><div class="panel empty"><p>正在載入留言…</p></div></div>'}
 function commentList(comments){return comments.length?comments.map(row=>'<article class="panel guest-comment"><div class="guest-comment-head"><strong><span class="comment-avatar" aria-hidden="true">'+esc(Array.from(row.name)[0]||"?")+'</span>'+esc(row.name)+'</strong><time datetime="'+esc(row.createdAt)+'">'+esc(formatTime(row.createdAt))+'</time></div><p>'+esc(row.message)+'</p></article>').join(""):'<div class="panel empty"><p>目前還沒有留言，歡迎成為第一位留言的人。</p></div>'}
 async function loadGuestbook(){
@@ -654,13 +657,13 @@ function editCms(kind,id){if(!Object.hasOwn(cmsConfig,kind))return;const item=cm
 async function submitCms(kind,event){event.preventDefault();const form=event.currentTarget,btn=document.querySelector("#cms-submit-"+kind),id=cmsEditing[kind];btn.disabled=true;cmsMessage(kind,"儲存中…");try{const {record}=await api("/api/admin/content/"+kind+(id?"/"+id:""),{method:id?"PATCH":"POST",...(kind==="posts"?{body:postFormData(form)}:kind==="friends"?{body:friendFormData(form)}:kind==="thanks"?{body:thanksFormData(form)}:{headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(form)))})});const rows=cmsRows(kind);setCmsRows(kind,id?rows.map(r=>r.id===id?record:r):[record,...rows]);resetCms(kind);refreshCms(kind);cmsMessage(kind,"已儲存，網站內容已更新。")}catch(e){cmsMessage(kind,e.message,true)}finally{btn.disabled=false}}
 async function deleteCms(kind,id,btn){if(!Object.hasOwn(cmsConfig,kind))return;const item=cmsRows(kind).find(r=>r.id===id);if(!item||!confirm("確定刪除「"+item[cmsConfig[kind].name]+"」？"))return;btn.disabled=true;try{await api("/api/admin/content/"+kind+"/"+id,{method:"DELETE"});setCmsRows(kind,cmsRows(kind).filter(r=>r.id!==id));if(cmsEditing[kind]===id)resetCms(kind);refreshCms(kind);cmsMessage(kind,"已刪除。")}catch(e){cmsMessage(kind,e.message,true);btn.disabled=false}}
 function mountCmsManager(){document.querySelector("#friend-image-file").addEventListener("change",previewFriendFile);document.querySelector("#friend-existing-image").addEventListener("click",e=>{if(e.target.closest("#friend-image-remove")){friendImageDraft="";document.querySelector("#friend-image-url").value="";renderFriendImageDraft()}});document.querySelector("#post-image-files").addEventListener("change",previewPostFiles);document.querySelector("#post-existing-images").addEventListener("click",event=>{const btn=event.target.closest("[data-post-image-remove]");if(btn){postImageDraft.splice(Number(btn.dataset.postImageRemove),1);renderPostImageDraft()}});for(const kind of Object.keys(cmsConfig)){resetCms(kind);document.querySelector("#cms-form-"+kind).addEventListener("submit",e=>submitCms(kind,e));document.querySelector("#cms-cancel-"+kind).addEventListener("click",()=>{resetCms(kind);cmsMessage(kind,"")})}if(/^#cms-(posts|friends|experiences|thanks|achievements)$/.test(location.hash))document.querySelector(location.hash).scrollIntoView({block:"start",behavior:"instant"})}
-function newsManager(){return '<section class="panel admin-panel" id="news-admin"><div class="section-head"><div><h2>我的近況管理</h2><p>編輯首頁近況卡片的標題與內文。</p></div><a class="link-more" href="/#home">查看首頁</a></div><form class="cms-form" id="news-form"><div class="cms-field-wide"><label for="news-title">近況標題</label><input id="news-title" name="title" required maxlength="100" value="'+esc(news.title)+'"></div><div class="cms-field-wide"><label for="news-body">近況內文</label><textarea id="news-body" name="body" required maxlength="1500" rows="5">'+esc(news.body)+'</textarea></div><div class="cms-field-wide cms-form-actions"><button class="primary" type="submit">儲存近況</button></div></form><p class="form-message" id="news-message" role="status"></p></section>'}
+function newsManager(){return '<section class="panel admin-panel" id="news-admin"><div class="section-head"><div><h2>近期目標管理</h2><p>編輯首頁近期目標卡片的標題與內文。</p></div><a class="link-more" href="/#home">查看首頁</a></div><form class="cms-form" id="news-form"><div class="cms-field-wide"><label for="news-title">近期目標標題</label><input id="news-title" name="title" required maxlength="100" value="'+esc(news.title)+'"></div><div class="cms-field-wide"><label for="news-body">近期目標內文</label><textarea id="news-body" name="body" required maxlength="1500" rows="5">'+esc(news.body)+'</textarea></div><div class="cms-field-wide cms-form-actions"><button class="primary" type="submit">儲存近期目標</button></div></form><p class="form-message" id="news-message" role="status"></p></section>'}
 function mountNewsManager(){
  const form=document.querySelector("#news-form"),msg=document.querySelector("#news-message");
- form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button[type=submit]");btn.disabled=true;msg.classList.remove("error-banner");msg.textContent="儲存中…";try{const result=await api("/api/admin/news",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(form)))});news=result.news;msg.textContent="已儲存近況。"}catch(err){msg.textContent=err.message;msg.classList.add("error-banner")}finally{btn.disabled=false}});
+ form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button[type=submit]");btn.disabled=true;msg.classList.remove("error-banner");msg.textContent="儲存中…";try{const result=await api("/api/admin/news",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(form)))});news=result.news;msg.textContent="已儲存近期目標。"}catch(err){msg.textContent=err.message;msg.classList.add("error-banner")}finally{btn.disabled=false}});
  if(location.hash==="#news-admin")document.querySelector("#news-admin").scrollIntoView({block:"start",behavior:"instant"});
 }
-function adminShortcuts(){return '<div class="admin-shortcuts" aria-label="管理區快速導覽"><a class="secondary" href="#categories-admin">作品集分類</a><a class="secondary" href="#skill-admin">技能樹</a><a class="secondary" href="#banner-admin">首頁輪播</a><a class="secondary" href="#presentation-admin">Welcome / BGM</a><a class="secondary" href="#site-links">網站連結</a><a class="secondary" href="#hardware-admin">硬體設備</a><a class="secondary" href="#cms-posts">Blog 文章</a><a class="secondary" href="#cms-friends">友站</a><a class="secondary" href="#cms-experiences">經歷</a><a class="secondary" href="#cms-thanks">特別感謝</a><a class="secondary" href="#news-admin">我的近況</a><a class="secondary" href="#cms-achievements">成就</a><a class="secondary" href="#phrase-admin">首頁短語</a><a class="secondary" href="#comment-admin">留言管理</a></div>'}
+function adminShortcuts(){return '<div class="admin-shortcuts" aria-label="管理區快速導覽"><a class="secondary" href="#categories-admin">作品集分類</a><a class="secondary" href="#skill-admin">技能樹</a><a class="secondary" href="#banner-admin">首頁輪播</a><a class="secondary" href="#presentation-admin">Welcome / BGM</a><a class="secondary" href="#site-links">網站連結</a><a class="secondary" href="#hardware-admin">硬體設備</a><a class="secondary" href="#cms-posts">Blog 文章</a><a class="secondary" href="#cms-friends">友站</a><a class="secondary" href="#cms-experiences">經歷</a><a class="secondary" href="#cms-thanks">特別感謝</a><a class="secondary" href="#news-admin">近期目標</a><a class="secondary" href="#cms-achievements">成就</a><a class="secondary" href="#phrase-admin">首頁短語</a><a class="secondary" href="#comment-admin">留言管理</a></div>'}
 const hardwareCategories={cpu:["處理器","CPU"],gpu:["顯示卡","GPU"],ram:["記憶體","RAM"],os:["作業系統","OS"],motherboard:["主機板","MB"],storage:["儲存裝置","SSD"],power:["電源供應器","PSU"],cooling:["散熱設備","COOLING"],case:["機殼","CASE"],monitor:["螢幕","DISPLAY"],keyboard:["鍵盤","KEYBOARD"],mouse:["滑鼠","MOUSE"],audio:["音訊設備","AUDIO"],camera:["攝影器材","CAMERA"],network:["網路設備","NETWORK"],other:["其他設備","OTHER"]};
 function hardwareType(key){return Object.hasOwn(hardwareCategories,key)?hardwareCategories[key]:hardwareCategories.other}
 function groupItems(id){return hardwareItems.filter(item=>item.groupId===id)}
@@ -682,7 +685,7 @@ function hardwarePage(groupId){
 function adminPage(){return '<div class="page-head"><p class="eyebrow">ADMIN</p><h1>網站管理後台</h1><p>管理作品、作品集分類、影片、技能樹、頂部照片、網站連結、硬體設備、文章、友站、經歷、首頁短語與留言。</p></div><div id="admin-content" class="panel" aria-live="polite">確認管理員身分中…</div>'}
 // GitHub Pages is a read-only public frontend. All mutations and authentication
 // stay on the existing backend's own origin; do not send third-party cookies.
-const publicApiPaths=new Set(["/api/portfolio","/api/content","/api/guestbook"]);
+const publicApiPaths=new Set(["/api/portfolio","/api/content","/api/guestbook","/api/visits"]);
 function pagesMedia(value){
  if(typeof value==="string"&&/^\/media\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(?:jpg|png|webp|gif|mp3|m4a)$/.test(value))return pagesBackend+value;
  if(Array.isArray(value))return value.map(pagesMedia);
@@ -691,7 +694,7 @@ function pagesMedia(value){
 }
 async function api(path,opts){
  const method=(opts?.method||"GET").toUpperCase();
- if(pagesBackend&&(!publicApiPaths.has(path)||(method!=="GET"&&!(path==="/api/guestbook"&&method==="POST"))))throw new Error("請從原站 Admin 或安全登入頁操作。");
+ if(pagesBackend&&(!publicApiPaths.has(path)||(method!=="GET"&&!(["/api/guestbook","/api/visits"].includes(path)&&method==="POST"))))throw new Error("請從原站 Admin 或安全登入頁操作。");
  const r=await fetch(pagesBackend?pagesBackend+path:path,pagesBackend?{...opts,credentials:"omit"}:opts);
  let data;try{data=await r.json()}catch{throw new Error("網站回應異常，請重新整理。")}if(!r.ok)throw new Error(data.error||"操作失敗");
  if(pagesBackend){
@@ -699,6 +702,15 @@ async function api(path,opts){
   for(const key of ["canManage","canManageLinks"])if(Object.hasOwn(data,key))data[key]=false;
  }
  return data
+}
+async function loadVisitCount(){
+ const node=document.querySelector("#visit-count");if(!node)return;
+ let id=crypto.randomUUID(),counted=false;
+ try{id=sessionStorage.getItem("orbit-visit-id")||id;sessionStorage.setItem("orbit-visit-id",id);counted=sessionStorage.getItem("orbit-visit-counted")===id}catch{}
+ try{
+  const data=await api("/api/visits",counted?undefined:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+  if(Number.isSafeInteger(data.count)&&data.count>=0){node.textContent=data.count.toLocaleString("zh-TW");try{sessionStorage.setItem("orbit-visit-counted",id)}catch{}}
+ }catch{node.textContent="—"}
 }
 async function loadPortfolio(){try{const d=await api("/api/portfolio");applyCategories(d);works=d.works;syncStatus=d.youtube;siteLinks=d.links||[];hardwareItems=d.hardware||[];hardwareGroups=d.hardwareGroups||[];canManageLinks=ownerView&&d.canManageLinks===true;portfolioError=""}catch(e){portfolioError="暫時無法載入作品，請稍後重新整理。"}finally{loaded=true;if(location.pathname!=="/admin"){const page=(location.hash.slice(1)||"home").split("/")[0];if(page==="home"){const section=document.querySelector(".home-portfolio");if(section)section.outerHTML=homePortfolio();observeReveals()}else if(page==="projects"||page==="hardware")render(true);updatePublicLinks()}}}
 function formatTime(t){return t?new Date(t).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}):"尚未執行"}
@@ -1139,7 +1151,6 @@ content.addEventListener("pointermove",event=>{
 },{passive:true});
 const progressBar=document.querySelector(".scroll-progress span"),siteHeader=document.querySelector("header"),backToTop=document.querySelector("#back-to-top");
 backToTop.addEventListener("click",()=>{window.scrollTo({top:0,behavior:motionOn?"smooth":"instant"});content.focus({preventScroll:true})});
-function positionTopButton(){const player=document.querySelector("#bgm-player");backToTop.style.setProperty("--player-height",player.hidden?"0px":player.getBoundingClientRect().height+"px")}
 let scrollFrame=0,lastProgress=-1;function updateProgress(){
  const height=document.documentElement.scrollHeight-window.innerHeight,scroll=Math.max(0,window.scrollY);
  const progress=height>0?Math.max(0,Math.min(1,scroll/height)):0;
@@ -1150,8 +1161,7 @@ let scrollFrame=0,lastProgress=-1;function updateProgress(){
 }
 const queueProgress=()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;updateProgress()})};
 window.addEventListener("scroll",queueProgress,{passive:true});
-if("ResizeObserver" in window){new ResizeObserver(queueProgress).observe(document.body);new ResizeObserver(positionTopButton).observe(document.querySelector("#bgm-player"))}
-positionTopButton();
+if("ResizeObserver" in window){new ResizeObserver(queueProgress).observe(document.body)}
 setMotion();
 mountHolidayDecorations();
-document.querySelector("#year").textContent=new Date().getFullYear();theme.addEventListener("click",()=>drawSkillNetwork(performance.now()));if("scrollRestoration" in history)history.scrollRestoration="manual";window.addEventListener("hashchange",changePage);window.addEventListener("pageshow",event=>{if(event.persisted)dismissWelcomeForNavigation()});render();loadPortfolio();if(location.pathname!=="/admin")loadCms();
+document.querySelector("#year").textContent=new Date().getFullYear();theme.addEventListener("click",()=>drawSkillNetwork(performance.now()));if("scrollRestoration" in history)history.scrollRestoration="manual";window.addEventListener("hashchange",changePage);window.addEventListener("pageshow",event=>{if(event.persisted)dismissWelcomeForNavigation()});render();loadPortfolio();if(location.pathname!=="/admin"){loadCms();loadVisitCount()}

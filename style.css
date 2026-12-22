@@ -778,15 +778,13 @@ body.light .scroll-progress span{background:linear-gradient(90deg,#a2dcff,#41a6f
 .motion-control label{white-space:nowrap}
 .motion-control .motion-toggle{appearance:none;min-height:40px;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:7px 29px 7px 10px;cursor:pointer;font-size:14px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 .motion-mode-status{font-size:13px;color:var(--muted)}
-.back-to-top{position:fixed;right:calc(var(--safe-right) + 18px);bottom:calc(var(--safe-bottom) + 18px);width:46px;height:46px;z-index:19;border:1px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--accent);box-shadow:0 5px 18px rgb(0 0 0 / .3);display:grid;place-items:center}
+.back-to-top{position:fixed;left:calc(var(--safe-left) + 18px);right:auto;bottom:calc(var(--safe-bottom) + 18px);width:46px;height:46px;z-index:19;border:1px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--accent);box-shadow:0 5px 18px rgb(0 0 0 / .3);display:grid;place-items:center}
 .back-to-top[hidden]{display:none}
 .back-to-top svg{width:23px;height:23px}
-#bgm-player:not([hidden]) + .back-to-top{bottom:calc(var(--safe-bottom) + 30px + var(--player-height,0px))}
 @media(max-width:640px){
  .footer-links{flex-wrap:wrap;gap:10px 14px}
  .motion-control{flex:1 1 100%;gap:9px}
- .back-to-top{right:calc(var(--safe-right) + 12px);bottom:calc(var(--safe-bottom) + 12px)}
- #bgm-player:not([hidden]) + .back-to-top{bottom:calc(var(--safe-bottom) + 24px + var(--player-height,0px))}
+ .back-to-top{left:calc(var(--safe-left) + 12px);right:auto;bottom:calc(var(--safe-bottom) + 12px)}
 }
 
 /* Home uses the original Rueith avatar; the shared CPU transition reveals the wrench. */
@@ -905,3 +903,10 @@ body:not(.welcome-open) .bgm-first-play .bgm-status{color:var(--text);font-weigh
 body.motion-on:not(.motion-lite):not(.welcome-open) .bgm-first-play:not(.bgm-collapsed) #bgm-toggle:not(:disabled){animation:bgm-focus-pulse 1.25s ease-in-out 3}
 @keyframes bgm-focus-pulse{0%,100%{box-shadow:0 0 0 5px rgb(255 211 106 / .18),0 0 12px rgb(255 211 106 / .34)}50%{box-shadow:0 0 0 7px rgb(255 211 106 / .3),0 0 25px rgb(255 211 106 / .58)}}
 body.light:not(.welcome-open) .bgm-first-play:not(.bgm-collapsed) #bgm-toggle:not(:disabled){outline-color:#996100}
+
+/* Uploaded full-width brand mark, with the dark lettering visible in both themes. */
+.brand-logo{display:block;width:145px;height:auto;max-height:50px;object-fit:contain;background:#e4e4e8;border-radius:5px;padding:2px 5px}
+header.header-floating .brand-logo{width:120px;max-height:44px}
+.site-visits{white-space:nowrap}.site-visits strong{color:var(--accent);font-variant-numeric:tabular-nums}
+.footer-inner{flex-wrap:wrap}
+@media(max-width:640px){.brand-logo{width:130px;max-height:43px}header.header-floating .brand-logo{width:112px;max-height:40px}body:has(.back-to-top:not([hidden])) .bgm-player{max-width:calc(100% - var(--safe-left) - var(--safe-right) - 78px)}}
