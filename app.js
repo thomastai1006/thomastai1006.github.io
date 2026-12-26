@@ -329,7 +329,7 @@ for(const event of ["loadedmetadata","durationchange","timeupdate","seeking","em
 syncMusicProgress();
 
 // Limited Christmas event: expiry is absolute Taipei time, not per visitor.
-const HOLIDAY_END=Date.parse("2026-12-28T20:40:00+08:00"),HOLIDAY_DURATION=30000,HOLIDAY_SOUND_CHANCE=.035,HOLIDAY_SPLIT_CHANCE=.085,HOLIDAY_SPLIT_COOLDOWN=1400;
+const HOLIDAY_END=Date.parse("2026-12-26T00:00:00+08:00"),HOLIDAY_DURATION=30000,HOLIDAY_SOUND_CHANCE=.035,HOLIDAY_SPLIT_CHANCE=.085,HOLIDAY_SPLIT_COOLDOWN=1400;
 function holidayActive(now=Date.now()){return now<HOLIDAY_END}
 function holidayDecorEligible(now=Date.now(),path=location.pathname){return holidayActive(now)&&!path.startsWith("/admin")}
 function mountHolidayDecorations(){
