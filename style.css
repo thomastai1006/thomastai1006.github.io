@@ -995,3 +995,119 @@ body:has(.bgm-player:not([hidden]):not(.bgm-collapsed)) footer{padding-bottom:cl
 
 /* Keep the background cards opaque during rotation; only the foremost card exposes text. */
 .wheel-item[data-neighbor="true"] .achievement-slide>*,.wheel-item[data-neighbor="true"] .post>*{opacity:.25}
+
+/* One full-viewport wallpaper behind every public section. Cover, never stretch
+   the photo; the fixed layer gives the scrolling cards natural parallax. */
+body.wallpaper-public{
+ isolation:isolate;
+ --glass-fill:rgb(15 17 23 / .64);
+ --glass-dense:rgb(13 15 20 / .83);
+ --glass-edge:rgb(255 255 255 / .19);
+ --glass-reflection:rgb(255 255 255 / .095);
+ --glass-shadow:0 12px 36px rgb(0 0 0 / .22);
+ --wallpaper-shade:linear-gradient(180deg,rgb(5 7 13 / .15),rgb(6 8 13 / .46));
+ --title-shadow:0 2px 8px rgb(0 0 0 / .9),0 0 20px rgb(0 0 0 / .6);
+}
+body.light.wallpaper-public{
+ --glass-fill:rgb(245 251 255 / .64);
+ --glass-dense:rgb(245 251 255 / .85);
+ --glass-edge:rgb(255 255 255 / .76);
+ --glass-reflection:rgb(255 255 255 / .38);
+ --glass-shadow:0 10px 32px rgb(19 54 86 / .13);
+ --wallpaper-shade:linear-gradient(180deg,rgb(231 244 255 / .13),rgb(222 239 255 / .40));
+ --title-shadow:0 1px 7px rgb(255 255 255 / .9),0 0 16px rgb(255 255 255 / .75);
+}
+.wallpaper-public .site-banner{
+ position:fixed;inset:0;z-index:-2;width:100%;height:100%;min-height:0;
+ pointer-events:none;overflow:hidden;background:var(--bg);isolation:isolate;
+}
+.wallpaper-public .site-banner[hidden]{display:none}
+.wallpaper-public .site-banner img.banner-photo{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;
+ transform:none;will-change:auto;opacity:0;z-index:0;transition:opacity .85s ease-in-out;
+}
+.wallpaper-public .site-banner img.banner-photo.banner-outgoing{opacity:1;z-index:0}
+.wallpaper-public .site-banner img.banner-photo.banner-current{opacity:1;z-index:1}
+.wallpaper-public .site-banner::after{background:var(--wallpaper-shade);z-index:2}
+.wallpaper-public.motion-off .site-banner img.banner-photo{transition:none}
+.wallpaper-public .site-banner:not([hidden])+main{margin-top:48px}
+@media(max-width:640px){.wallpaper-public .site-banner:not([hidden])+main{margin-top:24px}}
+/* Preserve a clear photo area at the top of the homepage only. */
+.wallpaper-active.wallpaper-home .site-banner:not([hidden])+main{margin-top:clamp(122px,24vh,260px)}
+@media(max-width:640px){.wallpaper-active.wallpaper-home .site-banner:not([hidden])+main{margin-top:clamp(120px,25svh,220px)}}
+.wallpaper-active .ambient{opacity:.38}
+.wallpaper-active .ambient canvas{opacity:.28}
+.wallpaper-active :is(.page-head,.section-head,.skill-page-heading){text-shadow:var(--title-shadow)}
+.wallpaper-active :is(.panel,.category-card,.gallery-card) .section-head{text-shadow:none}
+
+/* Glass cards share the site's existing red and ice-blue palettes.  No blur
+   animation: only width, color, opacity and position animate. */
+.wallpaper-public :is(main .hero,main .panel,main .category-card,main .gallery-card,main .project,main .post,main .experience-entry,main .friend-card,main .thanks-card,main .gallery-empty,main .hardware-group-panel,main .continuation-card),
+.wallpaper-public .site-banner:not([hidden])+main>.hero{
+ background:linear-gradient(150deg,var(--glass-reflection),transparent 62%),var(--glass-fill);
+ border-color:var(--glass-edge);
+ box-shadow:inset 0 1px 0 var(--glass-reflection),var(--glass-shadow);
+ -webkit-backdrop-filter:blur(11px) saturate(115%);
+ backdrop-filter:blur(11px) saturate(115%);
+}
+.wallpaper-public .hero .tech-art{
+ background:radial-gradient(ellipse at 50% 47%,rgb(var(--accent-rgb) / .17),transparent 65%),color-mix(in srgb,var(--board-a) 68%,transparent);
+}
+.wallpaper-public :is(header,header.header-floating,.bgm-player,footer){
+ background:var(--glass-dense);
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ border-color:var(--glass-edge)
+}
+.wallpaper-public .article-wheel .wheel-item .post,.wallpaper-public .achievement-slide{
+ background:var(--glass-dense);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-reflection),var(--glass-shadow);
+}
+.wallpaper-public .wheel-item[data-neighbor="true"] :is(.post,.achievement-slide){background:var(--glass-dense)}
+.wallpaper-public .home-portfolio .kind-icon{background:color-mix(in srgb,var(--panel) 38%,transparent);border-color:var(--glass-edge)}
+.wallpaper-public .home-portfolio .category-card:is(:hover,:focus-visible){border-color:var(--accent);box-shadow:inset 0 1px 0 var(--glass-reflection),0 8px 25px rgb(var(--accent-rgb) / .18)}
+.wallpaper-public .home-portfolio .category-card::after{display:none}
+@media(min-width:951px) and (hover:hover) and (pointer:fine){
+ .home-portfolio .category-grid{container-type:inline-size;align-items:stretch}
+ .home-portfolio .category-card{
+  --tile-ease:cubic-bezier(.20,.76,.22,1);
+  --tile-duration:.60s;
+  flex:1 1 0px;min-width:96px;height:142px;
+  translate:none!important;transform:none!important;filter:none!important;
+ }
+ /* The hit area stays anchored while its neighbours resize; never lift the
+    tile itself, which was causing mouseenter/mouseleave oscillation at edges. */
+ .home-portfolio .category-card:is(:hover,:focus-visible){flex-grow:2.85}
+ .home-portfolio .category-card>.kind-icon{top:42%;left:50%;width:54px;height:54px}
+ .home-portfolio .category-card:is(:hover,:focus-visible)>.kind-icon{left:16px;top:50%}
+ .home-portfolio .category-info{left:84px;right:auto;width:clamp(100px,calc(46cqw - 94px),244px);max-width:calc(100% - 96px);transform:translate(12px,-50%);padding-bottom:12px}
+ .home-portfolio .category-card:is(:hover,:focus-visible) .category-info{transform:translate(0,-50%)}
+ .home-portfolio .category-compact-label{bottom:26px}
+ .motion-on .home-portfolio .category-card{
+  transition:flex-grow var(--tile-duration) var(--tile-ease),border-color .3s ease,box-shadow .3s ease;
+ }
+ .motion-on .home-portfolio .category-card>.kind-icon{
+  transition:left var(--tile-duration) var(--tile-ease),top var(--tile-duration) var(--tile-ease),transform var(--tile-duration) var(--tile-ease);
+ }
+ .motion-on .home-portfolio .category-compact-label{transition:opacity .22s .20s ease,transform .36s var(--tile-ease)}
+ .motion-on .home-portfolio .category-card:is(:hover,:focus-visible) .category-compact-label{transition-delay:0s}
+ .motion-on .home-portfolio :is(.category-info,.category-count){transition:opacity .16s ease,transform .34s var(--tile-ease)}
+ .motion-on .home-portfolio .category-card:is(:hover,:focus-visible) :is(.category-info,.category-count){transition:opacity .33s .22s ease,transform .40s .18s var(--tile-ease)}
+}
+ /* Mobile/power saving: emulate the same glass tint, but avoid running multiple
+    expensive live backdrop filters while scrolling or resizing cards. */
+@media(max-width:850px),(pointer:coarse){
+ .wallpaper-public{--glass-fill:rgb(15 17 23 / .79)}
+ .wallpaper-public.light{--glass-fill:rgb(245 251 255 / .80)}
+ .wallpaper-public :is(main .hero,main .panel,main .category-card,main .gallery-card,main .project,main .post,main .experience-entry,main .friend-card,main .thanks-card,main .gallery-empty,main .hardware-group-panel,main .continuation-card),.wallpaper-public .site-banner:not([hidden])+main>.hero{
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)
+ }
+}
+.wallpaper-public.motion-lite{--glass-fill:var(--glass-dense)}
+.wallpaper-public.motion-lite :is(main .hero,main .panel,main .category-card,main .gallery-card,main .project,main .post,main .experience-entry,main .friend-card,main .thanks-card,main .gallery-empty,main .hardware-group-panel,main .continuation-card,header,.bgm-player,footer),.wallpaper-public.motion-lite .site-banner:not([hidden])+main>.hero{
+ -webkit-backdrop-filter:none;backdrop-filter:none
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .wallpaper-public{--glass-fill:var(--glass-dense)}
+}
+@media(prefers-reduced-motion:reduce){
+ html:not(.motion-explicit) .home-portfolio .category-card,html:not(.motion-explicit) .home-portfolio .category-card>*{transition:none!important}
+}

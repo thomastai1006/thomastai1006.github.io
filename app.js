@@ -1,6 +1,6 @@
 const pagesBackend=document.body.dataset.backend||"";
 const ownerView=!pagesBackend&&document.body.dataset.owner==="true";
-let siteBanners=[],presentation={welcome:null,bgm:null,tracks:[]},bannerIndex=-1,bannerTimer=0,bannerSwap=0,welcomeTimer=0,welcomeStarted=false,bannerVisible=false,welcomePlayer=null,welcomeAbort=null;
+let siteBanners=[],presentation={welcome:null,bgm:null,tracks:[]},bannerIndex=-1,bannerTimer=0,bannerSwap=0,welcomeTimer=0,welcomeStarted=false,bannerRequest=0,welcomePlayer=null,welcomeAbort=null;
 const bannerMount=document.querySelector("#site-banner"),music=document.querySelector("#site-bgm"),musicToggle=document.querySelector("#bgm-toggle"),welcome=document.querySelector("#welcome-screen");
 
 const wrenchIcon='<svg class="wrench-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-8 8L5.8 21.2a2.1 2.1 0 0 1-3-3l7.6-7.6a6 6 0 0 1 8-8z"/></svg>';
@@ -134,31 +134,40 @@ function showWork(w){
 }
 function applyCms(data){if(Array.isArray(data.skills))skillBranches=data.skills;siteBanners=Array.isArray(data.banners)?data.banners:data.banner?[data.banner]:[];presentation=data.presentation||{welcome:null,bgm:null,tracks:[]};renderSiteBanner();configurePresentation();posts=[...(data.posts||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||""));friendSites=data.friends||[];experiences=data.experiences||[];thanksCards=data.thanks||[];achievements=data.achievements||[];achievementIndex=0;if(data.news)news=data.news;cmsOwner=ownerView&&data.canManage===true;cmsLoaded=true;cmsError="";if(Array.isArray(data.phrases)&&data.phrases.length)setTerminalPhrases(data.phrases)}
 function isHome(){return !location.pathname.startsWith("/admin")&&((location.hash.slice(1)||"home").split("/")[0]==="home")}
+// One fixed photo layer stays behind the public pages, instead of ending at the masthead.
+function canShowWallpaper(path=location.pathname){return !path.startsWith("/admin")}
 function stopBanner(){clearTimeout(bannerTimer);clearTimeout(bannerSwap);bannerTimer=0;bannerSwap=0;bannerMount.querySelectorAll("img:not(.banner-current)").forEach(img=>img.remove())}
 function randomBanner(){if(siteBanners.length<2)return 0;const choices=siteBanners.map((_,i)=>i).filter(i=>i!==bannerIndex);return choices[Math.floor(Math.random()*choices.length)]}
-function scheduleBanner(){clearTimeout(bannerTimer);if(bannerMount.hidden||!bannerVisible||siteBanners.length<2||!visualsAllowed()||!motionOn)return;bannerTimer=setTimeout(()=>pickBanner(false),7000)}
+function scheduleBanner(){clearTimeout(bannerTimer);if(bannerMount.hidden||siteBanners.length<2||!visualsAllowed()||!motionOn)return;bannerTimer=setTimeout(()=>pickBanner(false),7000)}
 function pickBanner(initial){
  if(bannerMount.hidden||!siteBanners.length)return;
- const next=randomBanner(),row=siteBanners[next],img=new Image();
- img.alt=row.alt||"網站橫幅照片";img.className="banner-photo";img.decoding="async";img.src=row.src;
- const show=()=>{if(bannerMount.hidden||!isHome())return;bannerIndex=next;
-  if(initial||!bannerMount.querySelector("img")||!motionOn||!bannerVisible){bannerMount.replaceChildren(img);img.classList.add("banner-current")}
-  else{const old=bannerMount.querySelector(".banner-current");bannerMount.append(img);img.offsetWidth;img.classList.add("banner-current");old?.classList.remove("banner-current");clearTimeout(bannerSwap);bannerSwap=setTimeout(()=>{[...bannerMount.querySelectorAll("img")].filter(i=>i!==img).forEach(i=>i.remove())},liteMotion?400:850)}
-  updateBannerParallax();scheduleBanner();
+ const request=++bannerRequest,next=randomBanner(),row=siteBanners[next],img=new Image();
+ img.alt="";img.className="banner-photo";img.decoding="async";
+ const show=()=>{
+  if(request!==bannerRequest||bannerMount.hidden||!canShowWallpaper()||!siteBanners.some(b=>b.src===row.src))return;
+  if(!initial&&!visualsAllowed())return;
+  bannerIndex=siteBanners.findIndex(b=>b.src===row.src);
+  const old=bannerMount.querySelector(".banner-current");
+  if(initial||!old||!motionOn||liteMotion){bannerMount.replaceChildren(img);img.classList.add("banner-current")}
+  else{
+   // Hold the old image opaque until the incoming photo has finished fading.
+   stopBanner();old.classList.add("banner-outgoing");old.classList.remove("banner-current");
+   bannerMount.append(img);void img.offsetWidth;img.classList.add("banner-current");
+   bannerSwap=setTimeout(()=>{bannerMount.querySelectorAll("img:not(.banner-current)").forEach(node=>node.remove())},900)
+  }
+  document.body.classList.add("wallpaper-active");scheduleBanner();
  };
- if(img.complete&&img.naturalWidth)show();else{img.onload=show;img.onerror=scheduleBanner}
+ img.onload=show;img.onerror=()=>{if(request===bannerRequest)scheduleBanner()};img.src=row.src;
+ if(img.complete&&img.naturalWidth){img.onload=null;show()}
 }
 function renderSiteBanner(){
- const visible=isHome()&&siteBanners.length>0;
- if(!visible){stopBanner();bannerVisible=false;bannerMount.hidden=true;bannerMount.replaceChildren();bannerIndex=-1;return}
- if(!bannerMount.hidden&&bannerMount.querySelector("img")&&siteBanners.some(row=>row.src===bannerMount.querySelector(".banner-current")?.getAttribute("src"))){scheduleBanner();return}
- stopBanner();bannerMount.hidden=false;bannerMount.replaceChildren();bannerIndex=-1;bannerVisible=bannerMount.getBoundingClientRect().bottom>0;pickBanner(true);
-}
-function updateBannerParallax(){
- if(bannerMount.hidden)return;
- if(liteMotion||!motionOn){if(bannerMount.style.getPropertyValue("--banner-parallax")!=="0px")bannerMount.style.setProperty("--banner-parallax","0px");return}
- if(!bannerVisible)return;const offset=Math.max(0,Math.min(window.scrollY,bannerMount.clientHeight))*.35;
- const value=offset.toFixed(2)+"px";if(bannerMount.style.getPropertyValue("--banner-parallax")!==value)bannerMount.style.setProperty("--banner-parallax",value)
+ const publicPage=canShowWallpaper(),visible=publicPage&&siteBanners.length>0;
+ document.body.classList.toggle("wallpaper-public",publicPage);
+ document.body.classList.toggle("wallpaper-home",publicPage&&isHome());
+ if(!visible){++bannerRequest;stopBanner();bannerMount.hidden=true;bannerMount.replaceChildren();bannerIndex=-1;document.body.classList.remove("wallpaper-active");return}
+ const current=bannerMount.querySelector(".banner-current");
+ if(!bannerMount.hidden&&current&&siteBanners.some(row=>row.src===current.getAttribute("src"))){bannerIndex=siteBanners.findIndex(row=>row.src===current.getAttribute("src"));scheduleBanner();return}
+ stopBanner();bannerMount.hidden=false;bannerMount.replaceChildren();bannerIndex=-1;document.body.classList.remove("wallpaper-active");pickBanner(true);
 }
 const player=document.querySelector("#bgm-player"),musicTitle=document.querySelector("#bgm-title"),musicStatus=document.querySelector("#bgm-status"),musicVolume=document.querySelector("#bgm-volume"),volumeValue=document.querySelector("#bgm-volume-value"),prevSong=document.querySelector("#bgm-prev"),nextSong=document.querySelector("#bgm-next"),minimizePlayer=document.querySelector("#bgm-minimize");
 const playShape='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>',pauseShape='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>';
@@ -647,7 +656,7 @@ function mountSkillManager(){
  if(location.hash==="#skill-admin")document.querySelector("#skill-admin").scrollIntoView({block:"start",behavior:"instant"});
 }
 function bannerRows(){return siteBanners.length?siteBanners.map((row,i)=>'<div class="banner-admin-card"><img src="'+esc(row.src)+'" alt="'+esc(row.alt||"橫幅照片 "+(i+1))+'"><span>'+esc(row.alt||"橫幅照片 "+(i+1))+'</span><button type="button" class="danger" data-banner-remove="'+i+'">移除照片</button></div>').join(""):'<p class="muted-note">尚未設定首頁照片。</p>'}
-function bannerManager(){return '<section class="panel admin-panel" id="banner-admin"><div class="section-head"><div><h2>首頁橫幅輪播</h2><p>首頁隨機選擇照片，每 7 秒換一張；最多 12 張。</p></div><a class="link-more" href="/#home">查看首頁</a></div><div id="banner-preview" class="banner-admin-grid">'+bannerRows()+'</div><form id="banner-form"><label for="banner-file">新增照片（可多選）</label><div class="file-area"><input id="banner-file" type="file" name="images" accept="'+imageAccept+'" multiple required><p>JPG、PNG、WEBP、GIF；每次最多 6 張，單張 6 MB，合計 20 MB。</p></div><label for="banner-alt">新增照片的說明（選填）</label><input id="banner-alt" name="alt" maxlength="120"><button type="submit" class="primary" id="banner-save">新增到輪播</button><p id="banner-status" class="form-message" role="status"></p></form></section>'}
+function bannerManager(){return '<section class="panel admin-panel" id="banner-admin"><div class="section-head"><div><h2>全頁背景輪播</h2><p>全站共用背景照片，隨機選擇並每 7 秒換一張；最多 12 張。省電模式減少動畫。</p></div><a class="link-more" href="/#home">查看首頁</a></div><div id="banner-preview" class="banner-admin-grid">'+bannerRows()+'</div><form id="banner-form"><label for="banner-file">新增照片（可多選）</label><div class="file-area"><input id="banner-file" type="file" name="images" accept="'+imageAccept+'" multiple required><p>JPG、PNG、WEBP、GIF；每次最多 6 張，單張 6 MB，合計 20 MB。</p></div><label for="banner-alt">新增照片的說明（選填）</label><input id="banner-alt" name="alt" maxlength="120"><button type="submit" class="primary" id="banner-save">新增到輪播</button><p id="banner-status" class="form-message" role="status"></p></form></section>'}
 function mountBannerManager(){
  const form=document.querySelector("#banner-form"),save=document.querySelector("#banner-save"),msg=document.querySelector("#banner-status"),grid=document.querySelector("#banner-preview");
  const status=(text,error=false)=>{msg.textContent=text;msg.classList.toggle("error-banner",error)};
@@ -1186,7 +1195,6 @@ function setMotion(){
  document.body.classList.toggle("motion-on",motionOn);
  document.body.classList.toggle("motion-off",!motionOn);
  document.body.classList.toggle("motion-lite",liteMotion);
- updateBannerParallax();
  motionToggle.value=motionMode;motionModeStatus.textContent=motionMode==="auto"?(motionOn?(liteMotion?"（省電）":"（完整）"):"（系統減少動態）"):"";
  if(priorLite!==liteMotion){stopParticles();stopSkillNetwork(false);if(networkState)measureSkillNetwork()}
  if(!motionOn){stopHoliday();if(!welcome.hidden)closeWelcome();stopSkillNetwork(false);drawSkillNetwork(performance.now());landingObserver?.disconnect();landingObserver=null;content.querySelectorAll(".chip-awaiting,.chip-is-landing").forEach(el=>el.classList.remove("chip-awaiting","chip-is-landing"));revealObserver?.disconnect();content.querySelectorAll(".motion-pending").forEach(el=>el.classList.remove("motion-pending"))}
@@ -1199,10 +1207,9 @@ motionPreference.addEventListener("change",setMotion);litePreference.addEventLis
 let resizeTimer=0;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(motionOn&&!liteMotion&&visualsAllowed())resizeParticles();updateProgress()},120)},{passive:true});
 document.addEventListener("visibilitychange",syncVisualActivity);
 if("MutationObserver" in window)new MutationObserver(syncVisualActivity).observe(dialog,{attributes:true,attributeFilter:["open"]});
-if("IntersectionObserver" in window)new IntersectionObserver(entries=>{bannerVisible=entries[0].isIntersecting;if(bannerVisible){updateBannerParallax();scheduleBanner()}else stopBanner()},{threshold:0}).observe(bannerMount);
 content.addEventListener("pointermove",event=>{
  if(!motionOn||liteMotion||!finePointer.matches)return;
- const card=event.target.closest(".category-card,.gallery-card,.post,.hero");
+ const card=event.target.closest(".gallery-card,.post,.hero");
  if(!card)return;const rect=card.getBoundingClientRect();
  card.style.setProperty("--spot-x",event.clientX-rect.left+"px");
  card.style.setProperty("--spot-y",event.clientY-rect.top+"px");
@@ -1215,7 +1222,6 @@ let scrollFrame=0,lastProgress=-1;function updateProgress(){
  const showTop=scroll>240;if(backToTop.hidden===showTop)backToTop.hidden=!showTop;
  const floating=scroll>55;if(siteHeader.classList.contains("header-floating")!==floating)siteHeader.classList.toggle("header-floating",floating);
  if(progress!==lastProgress){progressBar.style.transform="scaleX("+progress+")";lastProgress=progress}
- updateBannerParallax();
 }
 const queueProgress=()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;updateProgress()})};
 window.addEventListener("scroll",queueProgress,{passive:true});
