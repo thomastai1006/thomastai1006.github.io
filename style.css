@@ -1095,3 +1095,43 @@ body.light.wallpaper-public{
 @media(prefers-reduced-motion:reduce){
  html:not(.motion-explicit) .home-portfolio .category-card,html:not(.motion-explicit) .home-portfolio .category-card>*{transition:none!important}
 }
+
+/* Public portfolio tabs must remain clearly legible over every wallpaper. */
+.wallpaper-public .gallery-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(164px,1fr));gap:10px}
+.wallpaper-public .gallery-toolbar .filter{
+ display:flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0;min-height:58px;padding:10px 12px;
+ color:var(--text);background:var(--panel);border:1.5px solid color-mix(in srgb,var(--line) 45%,var(--accent) 55%);border-radius:9px;
+ font-size:15px;font-weight:700;box-shadow:0 5px 15px rgb(0 0 0 / .2);
+}
+.wallpaper-public .gallery-toolbar .filter>.kind-icon{width:34px;height:34px;opacity:1;flex-shrink:0}
+.wallpaper-public .gallery-toolbar .filter>.category-tab-label{font:inherit;opacity:1;overflow-wrap:anywhere}
+.wallpaper-public .gallery-toolbar .filter>.category-tab-count{margin-left:auto;min-width:25px;text-align:center;opacity:1;color:var(--accent);background:rgb(var(--accent-rgb) / .10);border-radius:5px;padding:3px 5px;font:700 12px var(--mono)}
+.wallpaper-public .gallery-toolbar .filter:is(:hover,:focus-visible){border-color:var(--accent);color:var(--text)}
+.wallpaper-public .gallery-toolbar .filter.selected{color:var(--action-text);background:var(--action-bg);border-color:var(--accent);box-shadow:0 5px 22px rgb(var(--accent-rgb) / .3)}
+.wallpaper-public .gallery-toolbar .filter.selected :is(.kind-icon,.category-tab-count){color:var(--action-text);background:rgb(0 0 0 / .10);border-color:currentColor}
+@media(max-width:640px){
+ .wallpaper-public .gallery-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .wallpaper-public .gallery-toolbar .filter{padding:8px;gap:6px;font-size:14px;min-height:55px}
+ .wallpaper-public .gallery-toolbar .filter>.kind-icon{height:29px;width:29px}
+}
+
+/* Only the selected management group is visible. All forms stay mounted so
+   drafts are retained when the owner temporarily moves to another group. */
+#admin-content>[data-admin-section][hidden],#admin-select-hint[hidden]{display:none!important}
+.admin-shortcuts{padding:15px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}
+.admin-shortcuts .secondary{text-align:center;min-height:44px;display:grid;place-items:center;color:var(--text);background:var(--surface);border-color:var(--line);font-size:14px}
+.admin-shortcuts .secondary.active{color:var(--action-text);background:var(--action-bg);border-color:var(--accent);font-weight:700}
+.admin-select-hint{color:var(--muted);margin:0;padding:12px 2px}
+.bgm-admin-actions{display:flex;gap:5px;justify-content:flex-end}
+.bgm-admin-actions button{margin:0;white-space:nowrap}
+.track-source{overflow-wrap:anywhere;font-size:12px!important;color:var(--muted)}
+#bgm-edit-cancel[hidden]{display:none!important}
+
+/* Slide the viewport-size photos side by side on navigation only. Each photo
+   stays opaque; a common timing curve prevents a gap between them. */
+.wallpaper-public .site-banner img.banner-photo{transform:translateX(0);opacity:0;transition:transform .72s cubic-bezier(.22,.75,.24,1);will-change:auto}
+.wallpaper-public .site-banner img.banner-photo.banner-enter{transform:translateX(var(--wallpaper-enter,100%));opacity:1;z-index:1;transition:none}
+.wallpaper-public .site-banner img.banner-photo.banner-current{transform:translateX(0);opacity:1;z-index:1}
+.wallpaper-public .site-banner img.banner-photo.banner-outgoing{transform:translateX(var(--wallpaper-exit,-100%));opacity:1;z-index:0}
+.wallpaper-public.motion-lite .site-banner img.banner-photo{transition-duration:.48s}
+.wallpaper-public.motion-off .site-banner img.banner-photo{transition:none;transform:none}

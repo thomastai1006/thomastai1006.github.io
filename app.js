@@ -1,6 +1,6 @@
 const pagesBackend=document.body.dataset.backend||"";
 const ownerView=!pagesBackend&&document.body.dataset.owner==="true";
-let siteBanners=[],presentation={welcome:null,bgm:null,tracks:[]},bannerIndex=-1,bannerTimer=0,bannerSwap=0,welcomeTimer=0,welcomeStarted=false,bannerRequest=0,welcomePlayer=null,welcomeAbort=null;
+let siteBanners=[],presentation={welcome:null,bgm:null,tracks:[]},bannerIndex=-1,bannerSwap=0,wallpaperRoute="",welcomeTimer=0,welcomeStarted=false,bannerRequest=0,welcomePlayer=null,welcomeAbort=null;
 const bannerMount=document.querySelector("#site-banner"),music=document.querySelector("#site-bgm"),musicToggle=document.querySelector("#bgm-toggle"),welcome=document.querySelector("#welcome-screen");
 
 const wrenchIcon='<svg class="wrench-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-8 8L5.8 21.2a2.1 2.1 0 0 1-3-3l7.6-7.6a6 6 0 0 1 8-8z"/></svg>';
@@ -20,10 +20,11 @@ function thumb(p){if(p.images?.length)return '<div class="thumb post-photo"><img
 function postCard(p){return '<button class="post" data-post="'+esc(p.id)+'">'+thumb(p)+'<div><div class="meta">'+esc(postMeta(p))+'</div><div class="post-title">'+esc(p.title)+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':"")+'</div></button>'}
 function head(en,zh,desc){return '<div class="page-head"><p class="eyebrow">'+en+'</p><h1>'+zh+'</h1><p>'+desc+'</p></div>'}
 function linkDomain(url){try{return new URL(url).hostname}catch{return ""}}
+function otherProfileLinks(){return siteLinks.filter(row=>String(row.url||"").replace(/\/$/,"").toLowerCase()!=="https://github.com/thomastai1006")}
 function profileLinkMarkup(){
- return siteLinks.map(link=>'<a class="profile-link extra-link" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer"><span class="link-glyph" aria-hidden="true"></span><span class="extra-link-name">'+esc(link.name)+'</span><span class="extra-link-domain">'+esc(linkDomain(link.url))+'</span></a>').join("")+(canManageLinks?'<a class="profile-manage" href="/admin#site-links">＋ 管理網站連結</a>':'');
+ return otherProfileLinks().map(link=>'<a class="profile-link extra-link" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer"><span class="link-glyph" aria-hidden="true"></span><span class="extra-link-name">'+esc(link.name)+'</span><span class="extra-link-domain">'+esc(linkDomain(link.url))+'</span></a>').join("")+(canManageLinks?'<a class="profile-manage" href="/admin#site-links">＋ 管理網站連結</a>':'');
 }
-function aboutLinkMarkup(){return siteLinks.length?'<div class="about-links">'+siteLinks.map(link=>'<a class="secondary" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer">'+esc(link.name)+'</a>').join("")+'</div>':''}
+function aboutLinkMarkup(){const links=otherProfileLinks();return links.length?'<div class="about-links">'+links.map(link=>'<a class="secondary" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer">'+esc(link.name)+'</a>').join("")+'</div>':''}
 function updatePublicLinks(){const profile=document.querySelector("#profile-extra-links"),about=document.querySelector("#about-extra-links");if(profile)profile.innerHTML=profileLinkMarkup();if(about)about.innerHTML=aboutLinkMarkup()}
 const profileIntro="一個喜歡各種事情除了讀書的高三生\n";
 const aboutBio="你好！這裡是我的個人網站\n要學測了 哭啊 前frc 8584結構最c擔當\n來自嘉義\n喜歡：追vt (D2,restia)\nfps遊戲(特別是apex)\nvocaloid(DECO*27)\n電腦零組件 是個華碩校園組裝王\n建模（SW2026,autocad 2026)\nCoding(C++)\n最近在學做歌 vocaloid";
@@ -106,8 +107,8 @@ function refreshHomeCards(){
  mountAchievements();
 }
 document.addEventListener("visibilitychange",scheduleAchievements);
-function home(){return '<section class="hero"><div class="hero-text"><p class="eyebrow typewriter"><span class="typewriter-reader">HELLO, WORLD.</span><span class="prompt" aria-hidden="true">&gt;_</span><span class="typed-line" aria-hidden="true"><span class="typed-text">HELLO, WORLD.</span><span class="typewriter-caret"></span></span></p><h1>Hi, I&#39;m <span>Rueith.</span></h1><p class="hero-slogan">比賽，就應該全心全意投入</p><p class="intro">從一個想法開始，嘗試把它變成現實。</p><div class="holiday-home-greeting">Merry Christmas!</div></div><div class="tech-art"><div class="board"><div class="radar-ring radar-outer"></div><div class="radar-ring radar-inner"></div><div class="trace trace-a"></div><div class="trace trace-b"></div><div class="trace trace-c"></div><div class="trace trace-d"></div><div class="trace trace-e"></div><div class="trace trace-f"></div><div class="trace trace-g"></div><div class="trace trace-h"></div><div class="chip-dock"></div><div class="chip-carrier"><a class="chip skill-entry" href="#skills" aria-label="開啟技能樹 Skill Tree" title="開啟技能樹"><div class="chip-frame avatar-chip-frame"><img src="/avatar.webp" alt="Rueith 的頭像" width="108" height="108"><span class="chip-scan"></span></div><span>SKILL TREE<span class="chip-light"></span></span></a></div><div class="board-dot dot-a"></div><div class="board-dot dot-b"></div><div class="board-dot dot-c"></div><div class="board-dot dot-d"></div></div></div></section><div class="dashboard"><section class="home-main-column">'+homePortfolio()+'<div class="section-head home-blog-heading"><div><p class="section-kicker">BLOG</p><h2>最新文章</h2></div><a class="link-more" href="#blog">查看所有文章</a></div><div class="posts" id="home-posts">'+articleWheel()+'</div>'+visitPanel()+'</section><aside class="sidebar">'+newsPanel()+achievementsPanel()+'<section class="panel contact-panel" aria-labelledby="contact-heading"><h2 id="contact-heading">Contact</h2><div class="contact-links"><a class="profile-link contact-link" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">&gt;_</span><strong>GitHub</strong><span class="contact-handle">Rueith</span></a><a class="profile-link contact-link" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">▶</span><strong>YouTube</strong><span class="contact-handle">@Rueith</span></a><div id="profile-extra-links">'+profileLinkMarkup()+'</div></div></section></aside></div>'}
-function about(){return head("ABOUT","關於我","一個記錄興趣、作品與成長的地方。")+'<div class="about-grid"><section class="panel about-copy"><div class="profile-row"><img class="avatar" src="./avatar.webp" alt="Rueith 的頭像"><div><h2 style="margin:0">Rueith</h2><p class="profile-intro">'+esc(profileIntro)+'</p></div></div><p class="about-bio">'+esc(aboutBio)+'</p><div class="tags"><span class="tag">#3D建模</span><span class="tag">#攝影</span><span class="tag">#程式開發</span><span class="tag">#影片</span></div></section><section class="panel about-copy"><h2>聯絡與社群</h2><p><a class="secondary" href="https://github.com/RUEITH" target="_blank" rel="noopener noreferrer">GitHub · Rueith</a></p><p><a class="secondary youtube-button" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer">YouTube · Rueith 叡靈</a></p><div id="about-extra-links">'+aboutLinkMarkup()+'</div><a class="secondary" href="#projects">瀏覽作品</a></section></div>'}
+function home(){return '<section class="hero"><div class="hero-text"><p class="eyebrow typewriter"><span class="typewriter-reader">HELLO, WORLD.</span><span class="prompt" aria-hidden="true">&gt;_</span><span class="typed-line" aria-hidden="true"><span class="typed-text">HELLO, WORLD.</span><span class="typewriter-caret"></span></span></p><h1>Hi, I&#39;m <span>Rueith.</span></h1><p class="hero-slogan">比賽，就應該全心全意投入</p><p class="intro">從一個想法開始，嘗試把它變成現實。</p><div class="holiday-home-greeting">Merry Christmas!</div></div><div class="tech-art"><div class="board"><div class="radar-ring radar-outer"></div><div class="radar-ring radar-inner"></div><div class="trace trace-a"></div><div class="trace trace-b"></div><div class="trace trace-c"></div><div class="trace trace-d"></div><div class="trace trace-e"></div><div class="trace trace-f"></div><div class="trace trace-g"></div><div class="trace trace-h"></div><div class="chip-dock"></div><div class="chip-carrier"><a class="chip skill-entry" href="#skills" aria-label="開啟技能樹 Skill Tree" title="開啟技能樹"><div class="chip-frame avatar-chip-frame"><img src="/avatar.webp" alt="Rueith 的頭像" width="108" height="108"><span class="chip-scan"></span></div><span>SKILL TREE<span class="chip-light"></span></span></a></div><div class="board-dot dot-a"></div><div class="board-dot dot-b"></div><div class="board-dot dot-c"></div><div class="board-dot dot-d"></div></div></div></section><div class="dashboard"><section class="home-main-column">'+homePortfolio()+'<div class="section-head home-blog-heading"><div><p class="section-kicker">BLOG</p><h2>最新文章</h2></div><a class="link-more" href="#blog">查看所有文章</a></div><div class="posts" id="home-posts">'+articleWheel()+'</div>'+visitPanel()+'</section><aside class="sidebar">'+newsPanel()+achievementsPanel()+'<section class="panel contact-panel" aria-labelledby="contact-heading"><h2 id="contact-heading">Contact</h2><div class="contact-links"><a class="profile-link contact-link" href="https://github.com/thomastai1006" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">&gt;_</span><strong>GitHub</strong><span class="contact-handle">Rueith</span></a><a class="profile-link contact-link" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer"><span class="contact-glyph" aria-hidden="true">▶</span><strong>YouTube</strong><span class="contact-handle">@Rueith</span></a><div id="profile-extra-links">'+profileLinkMarkup()+'</div></div></section></aside></div>'}
+function about(){return head("ABOUT","關於我","一個記錄興趣、作品與成長的地方。")+'<div class="about-grid"><section class="panel about-copy"><div class="profile-row"><img class="avatar" src="./avatar.webp" alt="Rueith 的頭像"><div><h2 style="margin:0">Rueith</h2><p class="profile-intro">'+esc(profileIntro)+'</p></div></div><p class="about-bio">'+esc(aboutBio)+'</p><div class="tags"><span class="tag">#3D建模</span><span class="tag">#攝影</span><span class="tag">#程式開發</span><span class="tag">#影片</span></div></section><section class="panel about-copy"><h2>聯絡與社群</h2><p><a class="secondary" href="https://github.com/thomastai1006" target="_blank" rel="noopener noreferrer">GitHub · Rueith</a></p><p><a class="secondary youtube-button" href="https://www.youtube.com/@Rueith" target="_blank" rel="noopener noreferrer">YouTube · Rueith 叡靈</a></p><div id="about-extra-links">'+aboutLinkMarkup()+'</div><a class="secondary" href="#projects">瀏覽作品</a></section></div>'}
 function kindIcon(kind){const icon=kinds[kind]?.icon||"folder";return '<span class="kind-icon '+esc(icon)+'" aria-hidden="true">'+(icon==="code"?'<span class="code-glyph">&lt;/&gt;</span>':'<i></i>')+'</span>'}
 function count(kind){return works.filter(w=>w.kind===kind).length}
 function homePortfolio(){return '<section class="home-portfolio"><div class="section-head"><h2>探索作品</h2></div><div class="category-grid">'+Object.entries(kinds).map(([id,k])=>'<a href="#projects/'+esc(id)+'" class="category-card" aria-label="'+esc(k.label)+'，瀏覽作品">'+kindIcon(id)+'<span class="category-compact-label" aria-hidden="true">'+esc(k.label)+'</span><div class="category-info"><h3>'+esc(k.label)+'</h3>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div><span class="category-count" data-kind="'+esc(id)+'">'+(loaded?count(id)+' 件':'—')+'</span></a>').join("")+'</div></section>'}
@@ -122,7 +123,7 @@ function galleryBody(kind){return '<div class="media-grid">'+continuationCard(ki
 function projectPage(kind){
  kind=resolvedKind(kind);if(!loaded)return head("PORTFOLIO","作品集","讀取作品中…");
  const category=kinds[kind];
- return head("PORTFOLIO","作品集","記錄不同形式的創作。")+'<div class="toolbar gallery-toolbar" aria-label="作品分類">'+Object.entries(kinds).map(([id,k])=>'<a class="filter '+(kind===id?"selected":"")+'" href="#projects/'+esc(id)+'" '+(kind===id?'aria-current="page"':'')+'>'+esc(k.label)+' <span>'+count(id)+'</span></a>').join("")+'</div><div id="gallery-content">'+(portfolioError?'<p class="error-banner">'+esc(portfolioError)+'</p>':'')+(category.repoUrl?'<div class="category-source"><a class="secondary" href="'+esc(category.repoUrl)+'" target="_blank" rel="noopener noreferrer">分類開源網址</a></div>':'')+galleryBody(kind)+'</div>';
+ return head("PORTFOLIO","作品集","記錄不同形式的創作。")+'<div class="toolbar gallery-toolbar" aria-label="作品分類">'+Object.entries(kinds).map(([id,k])=>'<a class="filter '+(kind===id?"selected":"")+'" href="#projects/'+esc(id)+'" '+(kind===id?'aria-current="page"':'')+'>'+kindIcon(id)+'<span class="category-tab-label">'+esc(k.label)+'</span><span class="category-tab-count">'+count(id)+'</span></a>').join("")+'</div><div id="gallery-content">'+(portfolioError?'<p class="error-banner">'+esc(portfolioError)+'</p>':'')+(category.repoUrl?'<div class="category-source"><a class="secondary" href="'+esc(category.repoUrl)+'" target="_blank" rel="noopener noreferrer">分類開源網址</a></div>':'')+galleryBody(kind)+'</div>';
 }
 function workLinks(w){return (w.repoUrl||w.demoUrl)?'<div class="code-links">'+(w.repoUrl?'<a class="secondary" href="'+esc(w.repoUrl)+'" target="_blank" rel="noopener noreferrer">查看原始碼／開源資料</a>':'')+(w.demoUrl?'<a class="secondary" href="'+esc(w.demoUrl)+'" target="_blank" rel="noopener noreferrer">開啟展示</a>':'')+'</div>':''}
 function showWork(w){
@@ -134,40 +135,53 @@ function showWork(w){
 }
 function applyCms(data){if(Array.isArray(data.skills))skillBranches=data.skills;siteBanners=Array.isArray(data.banners)?data.banners:data.banner?[data.banner]:[];presentation=data.presentation||{welcome:null,bgm:null,tracks:[]};renderSiteBanner();configurePresentation();posts=[...(data.posts||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||""));friendSites=data.friends||[];experiences=data.experiences||[];thanksCards=data.thanks||[];achievements=data.achievements||[];achievementIndex=0;if(data.news)news=data.news;cmsOwner=ownerView&&data.canManage===true;cmsLoaded=true;cmsError="";if(Array.isArray(data.phrases)&&data.phrases.length)setTerminalPhrases(data.phrases)}
 function isHome(){return !location.pathname.startsWith("/admin")&&((location.hash.slice(1)||"home").split("/")[0]==="home")}
-// One fixed photo layer stays behind the public pages, instead of ending at the masthead.
+// One fixed wallpaper, selected once per public route. Moving forward slides
+// in from the right; moving back slides in from the left.
 function canShowWallpaper(path=location.pathname){return !path.startsWith("/admin")}
-function stopBanner(){clearTimeout(bannerTimer);clearTimeout(bannerSwap);bannerTimer=0;bannerSwap=0;bannerMount.querySelectorAll("img:not(.banner-current)").forEach(img=>img.remove())}
+const wallpaperPages=["home","about","skills","experience","projects","hardware","blog","friends","thanks","guestbook"];
+function wallpaperRouteKey(hash=location.hash){return String(hash||"").replace(/^#/,"")||"home"}
+function wallpaperDirection(previous,next){const a=wallpaperPages.indexOf(previous.split("/")[0]),b=wallpaperPages.indexOf(next.split("/")[0]);return a!==b&&a>=0&&b>=0?(b>a?1:-1):next.localeCompare(previous)>=0?1:-1}
+function stopBanner(){clearTimeout(bannerSwap);bannerSwap=0;bannerMount.querySelectorAll("img:not(.banner-current)").forEach(img=>img.remove());const current=bannerMount.querySelector(".banner-current");if(current){current.style.transition="none";void current.offsetWidth;current.style.removeProperty("transition")}}
 function randomBanner(){if(siteBanners.length<2)return 0;const choices=siteBanners.map((_,i)=>i).filter(i=>i!==bannerIndex);return choices[Math.floor(Math.random()*choices.length)]}
-function scheduleBanner(){clearTimeout(bannerTimer);if(bannerMount.hidden||siteBanners.length<2||!visualsAllowed()||!motionOn)return;bannerTimer=setTimeout(()=>pickBanner(false),7000)}
-function pickBanner(initial){
+function pickBanner(initial,direction=1){
  if(bannerMount.hidden||!siteBanners.length)return;
  const request=++bannerRequest,next=randomBanner(),row=siteBanners[next],img=new Image();
  img.alt="";img.className="banner-photo";img.decoding="async";
  const show=()=>{
   if(request!==bannerRequest||bannerMount.hidden||!canShowWallpaper()||!siteBanners.some(b=>b.src===row.src))return;
-  if(!initial&&!visualsAllowed())return;
   bannerIndex=siteBanners.findIndex(b=>b.src===row.src);
   const old=bannerMount.querySelector(".banner-current");
-  if(initial||!old||!motionOn||liteMotion){bannerMount.replaceChildren(img);img.classList.add("banner-current")}
+  if(initial||!old||!motionOn||document.hidden){bannerMount.replaceChildren(img);img.classList.add("banner-current")}
   else{
-   // Hold the old image opaque until the incoming photo has finished fading.
-   stopBanner();old.classList.add("banner-outgoing");old.classList.remove("banner-current");
-   bannerMount.append(img);void img.offsetWidth;img.classList.add("banner-current");
-   bannerSwap=setTimeout(()=>{bannerMount.querySelectorAll("img:not(.banner-current)").forEach(node=>node.remove())},900)
+   stopBanner();bannerMount.style.setProperty("--wallpaper-enter",direction>0?"100%":"-100%");bannerMount.style.setProperty("--wallpaper-exit",direction>0?"-100%":"100%");
+   img.classList.add("banner-enter");bannerMount.append(img);void img.offsetWidth;
+   old.classList.add("banner-outgoing");old.classList.remove("banner-current");img.classList.remove("banner-enter");img.classList.add("banner-current");
+   bannerSwap=setTimeout(()=>{bannerMount.querySelectorAll("img:not(.banner-current)").forEach(node=>node.remove())},820)
   }
-  document.body.classList.add("wallpaper-active");scheduleBanner();
+  document.body.classList.add("wallpaper-active");
  };
- img.onload=show;img.onerror=()=>{if(request===bannerRequest)scheduleBanner()};img.src=row.src;
+ img.onload=show;img.src=row.src;
  if(img.complete&&img.naturalWidth){img.onload=null;show()}
 }
 function renderSiteBanner(){
- const publicPage=canShowWallpaper(),visible=publicPage&&siteBanners.length>0;
+ const publicPage=canShowWallpaper(),visible=publicPage&&siteBanners.length>0,route=wallpaperRouteKey();
  document.body.classList.toggle("wallpaper-public",publicPage);
  document.body.classList.toggle("wallpaper-home",publicPage&&isHome());
- if(!visible){++bannerRequest;stopBanner();bannerMount.hidden=true;bannerMount.replaceChildren();bannerIndex=-1;document.body.classList.remove("wallpaper-active");return}
+ if(!visible){++bannerRequest;stopBanner();bannerMount.hidden=true;bannerMount.replaceChildren();bannerIndex=-1;wallpaperRoute="";document.body.classList.remove("wallpaper-active");return}
  const current=bannerMount.querySelector(".banner-current");
- if(!bannerMount.hidden&&current&&siteBanners.some(row=>row.src===current.getAttribute("src"))){bannerIndex=siteBanners.findIndex(row=>row.src===current.getAttribute("src"));scheduleBanner();return}
- stopBanner();bannerMount.hidden=false;bannerMount.replaceChildren();bannerIndex=-1;document.body.classList.remove("wallpaper-active");pickBanner(true);
+ if(!bannerMount.hidden&&current&&siteBanners.some(row=>row.src===current.getAttribute("src"))){
+  bannerIndex=siteBanners.findIndex(row=>row.src===current.getAttribute("src"));
+  if(wallpaperRoute===route)return;
+  const direction=wallpaperDirection(wallpaperRoute||route,route);wallpaperRoute=route;
+  if(siteBanners.length<2)return;
+  const request=++bannerRequest;
+  const change=()=>{if(request===bannerRequest&&wallpaperRouteKey()===route)pickBanner(false,direction)};
+  // Finish the page's own view-transition first, so its root snapshot cannot
+  // obscure the independent wallpaper slide. Fast subsequent routes cancel it.
+  if(currentPageTransition)currentPageTransition.finished.catch(()=>{}).finally(change);else change();
+  return
+ }
+ ++bannerRequest;stopBanner();bannerMount.hidden=false;bannerMount.replaceChildren();bannerIndex=-1;wallpaperRoute=route;document.body.classList.remove("wallpaper-active");pickBanner(true);
 }
 const player=document.querySelector("#bgm-player"),musicTitle=document.querySelector("#bgm-title"),musicStatus=document.querySelector("#bgm-status"),musicVolume=document.querySelector("#bgm-volume"),volumeValue=document.querySelector("#bgm-volume-value"),prevSong=document.querySelector("#bgm-prev"),nextSong=document.querySelector("#bgm-next"),minimizePlayer=document.querySelector("#bgm-minimize");
 const playShape='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>',pauseShape='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>';
@@ -207,7 +221,7 @@ function playMusic(gesture=false){
  if(!musicSrc||(holidayMusicLocked()&&(holidayMusicState!=="active"||musicSrc!==HOLIDAY_TRACK.src)))return;
  const attempt=++musicAttempt;musicNeedsGesture=false;applyMusicVolume(gesture);musicNotice="";
  // Calling play directly during the gesture preserves Safari user activation.
- music.play().catch(error=>{if(attempt!==musicAttempt)return;musicNeedsGesture=error?.name==="NotAllowedError";musicNotice=musicNeedsGesture?"點擊播放":"無法播放此歌曲";syncMusicButton()});
+ music.play().catch(error=>{if(attempt!==musicAttempt)return;musicNeedsGesture=error?.name==="NotAllowedError";musicNotice=musicNeedsGesture?"點擊播放":"無法播放，請檢查音檔網址及 CORS";syncMusicButton()});
  syncMusicButton();
 }
 function resumeMusicOnFirstGesture(event){
@@ -656,7 +670,7 @@ function mountSkillManager(){
  if(location.hash==="#skill-admin")document.querySelector("#skill-admin").scrollIntoView({block:"start",behavior:"instant"});
 }
 function bannerRows(){return siteBanners.length?siteBanners.map((row,i)=>'<div class="banner-admin-card"><img src="'+esc(row.src)+'" alt="'+esc(row.alt||"橫幅照片 "+(i+1))+'"><span>'+esc(row.alt||"橫幅照片 "+(i+1))+'</span><button type="button" class="danger" data-banner-remove="'+i+'">移除照片</button></div>').join(""):'<p class="muted-note">尚未設定首頁照片。</p>'}
-function bannerManager(){return '<section class="panel admin-panel" id="banner-admin"><div class="section-head"><div><h2>全頁背景輪播</h2><p>全站共用背景照片，隨機選擇並每 7 秒換一張；最多 12 張。省電模式減少動畫。</p></div><a class="link-more" href="/#home">查看首頁</a></div><div id="banner-preview" class="banner-admin-grid">'+bannerRows()+'</div><form id="banner-form"><label for="banner-file">新增照片（可多選）</label><div class="file-area"><input id="banner-file" type="file" name="images" accept="'+imageAccept+'" multiple required><p>JPG、PNG、WEBP、GIF；每次最多 6 張，單張 6 MB，合計 20 MB。</p></div><label for="banner-alt">新增照片的說明（選填）</label><input id="banner-alt" name="alt" maxlength="120"><button type="submit" class="primary" id="banner-save">新增到輪播</button><p id="banner-status" class="form-message" role="status"></p></form></section>'}
+function bannerManager(){return '<section class="panel admin-panel" id="banner-admin"><div class="section-head"><div><h2>全頁背景圖片</h2><p>全站共用背景照片，每次切換頁面時隨機更換並左右滑動；最多 12 張。停留在同一頁不換圖。</p></div><a class="link-more" href="/#home">查看首頁</a></div><div id="banner-preview" class="banner-admin-grid">'+bannerRows()+'</div><form id="banner-form"><label for="banner-file">新增照片（可多選）</label><div class="file-area"><input id="banner-file" type="file" name="images" accept="'+imageAccept+'" multiple required><p>JPG、PNG、WEBP、GIF；每次最多 6 張，單張 6 MB，合計 20 MB。</p></div><label for="banner-alt">新增照片的說明（選填）</label><input id="banner-alt" name="alt" maxlength="120"><button type="submit" class="primary" id="banner-save">新增到輪播</button><p id="banner-status" class="form-message" role="status"></p></form></section>'}
 function mountBannerManager(){
  const form=document.querySelector("#banner-form"),save=document.querySelector("#banner-save"),msg=document.querySelector("#banner-status"),grid=document.querySelector("#banner-preview");
  const status=(text,error=false)=>{msg.textContent=text;msg.classList.toggle("error-banner",error)};
@@ -667,12 +681,13 @@ function mountBannerManager(){
 function presentationPreview(kind){
  if(kind==="bgm"){
   const tracks=getTracks();
-  return tracks.length?'<div class="bgm-admin-list">'+tracks.map(row=>'<div class="bgm-admin-track"><div class="bgm-admin-track-head"><strong title="'+esc(row.name)+'">'+esc(songName(row))+'</strong><button class="danger" type="button" data-bgm-remove="'+esc(row.src)+'" aria-label="移除歌曲 '+esc(songName(row))+'">移除</button></div><audio controls preload="none" src="'+esc(row.src)+'" aria-label="'+esc(songName(row))+' 預覽"></audio></div>').join("")+'</div>':'<p class="muted-note">尚未上傳歌曲。</p>';
+  return tracks.length?'<div class="bgm-admin-list">'+tracks.map(row=>'<div class="bgm-admin-track"><div class="bgm-admin-track-head"><strong title="'+esc(row.name)+'">'+esc(songName(row))+'</strong><div class="bgm-admin-actions">'+(row.source==="url"?'<button class="secondary" type="button" data-bgm-edit="'+esc(row.src)+'">編輯</button>':'')+'<button class="danger" type="button" data-bgm-remove="'+esc(row.src)+'" aria-label="移除歌曲 '+esc(songName(row))+'">移除</button></div></div><p class="track-source">'+(row.source==="url"?esc(row.src):"既有上傳檔案（保留）")+'</p><audio controls preload="none" crossorigin="anonymous" src="'+esc(row.src)+'" aria-label="'+esc(songName(row))+' 預覽"></audio></div>').join("")+'</div>':'<p class="muted-note">尚未新增歌曲。</p>';
+
  }
  const row=presentation.welcome;
  return row?'<p class="meta">'+esc(row.name)+(row.frames?' · '+row.frames+' 幀 · '+(row.animationMs/1000).toFixed(1)+' 秒／輪':'')+'</p><img class="welcome-admin-preview" src="'+esc(row.src)+'" alt="Welcome GIF 預覽"><p><button class="secondary" type="button" id="welcome-preview-play">實際播放測試</button></p>':'<p class="muted-note">尚未上傳 GIF。</p>';
 }
-function presentationManager(){return '<section class="panel admin-panel" id="presentation-admin"><div class="section-head"><div><h2>Welcome 動畫與 BGM</h2><p>管理網站開場動畫及隨機播放歌單。</p></div></div><div class="presentation-admin-grid"><div class="presentation-admin-block"><h3>Welcome GIF</h3><div id="presentation-preview-welcome">'+presentationPreview("welcome")+'</div><form data-presentation-form="welcome"><label for="presentation-file-welcome">上傳 GIF 動畫</label><div class="file-area"><input type="file" name="file" id="presentation-file-welcome" accept="image/gif" required><p>動態 GIF，單檔 6 MB 以內。上傳後可使用「實際播放測試」確認每幀播放。</p></div><label for="welcome-duration">播放秒數（2–10 秒）</label><input type="number" name="duration" id="welcome-duration" min="2" max="10" step="0.5" value="'+esc(presentation.welcome?.duration||4)+'"><div class="skill-edit-actions"><button class="primary" type="submit">上傳並套用</button><button class="danger" type="button" id="welcome-remove"'+(presentation.welcome?"":" hidden")+'>移除素材</button></div><p class="form-message" id="presentation-status-welcome" role="status"></p></form></div><div class="presentation-admin-block"><div class="bgm-admin-heading"><h3>背景音樂 BGM</h3><span id="bgm-admin-count" class="meta">'+getTracks().length+' / 30 首</span></div><p>歌曲會隨機播放，每首播完自動切換至下一首。</p><div id="presentation-preview-bgm">'+presentationPreview("bgm")+'</div><form data-presentation-form="bgm"><label for="presentation-file-bgm">新增歌曲（可多選）</label><div class="file-area"><input type="file" name="files" id="presentation-file-bgm" accept="audio/mpeg,audio/mp4,.mp3,.m4a" multiple required><p>支援 MP3 / M4A；每首 15 MB 以內，最多 30 首。</p></div><button class="primary" type="submit">新增到歌單</button><p class="form-message" id="presentation-status-bgm" role="status"></p></form></div></div></section>'}
+function presentationManager(){return '<section class="panel admin-panel" id="presentation-admin"><div class="section-head"><div><h2>Welcome 動畫與 BGM</h2><p>管理網站開場動畫及隨機播放歌單。</p></div></div><div class="presentation-admin-grid"><div class="presentation-admin-block"><h3>Welcome GIF</h3><div id="presentation-preview-welcome">'+presentationPreview("welcome")+'</div><form data-presentation-form="welcome"><label for="presentation-file-welcome">上傳 GIF 動畫</label><div class="file-area"><input type="file" name="file" id="presentation-file-welcome" accept="image/gif" required><p>動態 GIF，單檔 6 MB 以內。上傳後可使用「實際播放測試」確認每幀播放。</p></div><label for="welcome-duration">播放秒數（2–10 秒）</label><input type="number" name="duration" id="welcome-duration" min="2" max="10" step="0.5" value="'+esc(presentation.welcome?.duration||4)+'"><div class="skill-edit-actions"><button class="primary" type="submit">上傳並套用</button><button class="danger" type="button" id="welcome-remove"'+(presentation.welcome?"":" hidden")+'>移除素材</button></div><p class="form-message" id="presentation-status-welcome" role="status"></p></form></div><div class="presentation-admin-block"><div class="bgm-admin-heading"><h3>背景音樂 BGM</h3><span id="bgm-admin-count" class="meta">'+getTracks().length+' / 30 首</span></div><p>歌曲會隨機播放，每首播完自動切換至下一首。</p><div id="presentation-preview-bgm">'+presentationPreview("bgm")+'</div><form data-presentation-form="bgm"><label for="bgm-track-name">歌曲名稱</label><input id="bgm-track-name" name="name" maxlength="100" required placeholder="歌曲名稱"><label for="bgm-track-url">音檔網址</label><input id="bgm-track-url" name="url" type="url" maxlength="2048" required placeholder="https://example.com/music.mp3"><p>請使用你有權公開播放的 HTTPS 音檔直連（MP3、M4A 等），不要填 YouTube 或其他影片頁面。音檔主機須允許跨來源播放（CORS）。最多 30 首。</p><div class="cms-form-actions"><button class="primary" type="submit">新增到歌單</button><button class="secondary" id="bgm-edit-cancel" type="button" hidden>取消編輯</button></div><p class="form-message" id="presentation-status-bgm" role="status"></p></form></div></div></section>'}
 function mountPresentationManager(){
  const gifForm=document.querySelector('[data-presentation-form="welcome"]'),gifPreview=document.querySelector("#presentation-preview-welcome"),remove=document.querySelector("#welcome-remove"),gifSave=gifForm.querySelector('button[type="submit"]'),gifMsg=document.querySelector("#presentation-status-welcome");
  const status=(node,text,error=false)=>{node.textContent=text;node.classList.toggle("error-banner",error)};
@@ -683,23 +698,28 @@ function mountPresentationManager(){
  const form=document.querySelector('[data-presentation-form="bgm"]'),preview=document.querySelector("#presentation-preview-bgm"),msg=document.querySelector("#presentation-status-bgm"),save=form.querySelector('button[type="submit"]'),count=document.querySelector("#bgm-admin-count");
  const renderTracks=()=>{preview.innerHTML=presentationPreview("bgm");count.textContent=getTracks().length+" / 30 首"};
  // Both managers share one persisted record. Serialize operations in this tab.
- let busy=false;
- const lock=value=>{busy=value;save.disabled=gifSave.disabled=remove.disabled=value;preview.querySelectorAll("[data-bgm-remove]").forEach(b=>b.disabled=value)};
+ let busy=false,editingSrc="";
+ const cancel=document.querySelector("#bgm-edit-cancel");
+ const resetTrack=()=>{editingSrc="";form.reset();save.textContent="新增到歌單";cancel.hidden=true};
+ const lock=value=>{busy=value;save.disabled=gifSave.disabled=remove.disabled=cancel.disabled=value;preview.querySelectorAll("[data-bgm-remove],[data-bgm-edit]").forEach(b=>b.disabled=value)};
+ cancel.addEventListener("click",()=>{resetTrack();status(msg,"")});
  form.addEventListener("submit",async e=>{
   e.preventDefault();if(busy||gifSave.disabled)return;
-  const files=[...form.elements.files.files];
-  if(!files.length||files.length+getTracks().length>30||files.some(f=>!f.size||f.size>15*1024*1024)){status(msg,"請選擇符合數量與檔案大小限制的歌曲。",true);return}
-  lock(true);let added=0,errors=[];
-  try{
-   for(const [i,file] of files.entries()){
-    status(msg,"正在上傳 "+(i+1)+" / "+files.length+"："+file.name);
-    const data=new FormData();data.append("file",file);
-    try{const d=await api("/api/admin/presentation/bgm",{method:"POST",body:data});presentation=d.presentation;added++}catch(err){errors.push(file.name+"："+err.message)}
-   }
-   form.reset();renderTracks();status(msg,"已新增 "+added+" 首歌曲。"+(errors.length?" 未成功： "+errors.join("；"):""),errors.length>0);
-  }finally{lock(false)}
+  const name=form.elements.name.value.trim(),url=form.elements.url.value.trim();
+  if(!name||!/^https:\/\//i.test(url)){status(msg,"請填寫歌曲名稱與公開 HTTPS 音檔直連。",true);return}
+  if(!editingSrc&&getTracks().length>=30){status(msg,"歌單最多保留 30 首歌曲。",true);return}
+  lock(true);status(msg,"儲存網址中…");
+  try{const d=await api("/api/admin/presentation/bgm",{method:editingSrc?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,url,previousSrc:editingSrc})});presentation=d.presentation;resetTrack();renderTracks();status(msg,"已儲存音檔網址，可以播放預覽。")}
+  catch(err){status(msg,err.message,true)}finally{lock(false)}
  });
- preview.addEventListener("click",async e=>{const button=e.target.closest("[data-bgm-remove]");if(!button||busy||gifSave.disabled)return;const src=button.dataset.bgmRemove,row=getTracks().find(t=>t.src===src);if(!row||!confirm("確定移除「"+songName(row)+"」？"))return;lock(true);try{const d=await api("/api/admin/presentation/bgm",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({src})});presentation=d.presentation;renderTracks();status(msg,"已移除歌曲。")}catch(err){status(msg,err.message,true)}finally{lock(false)}});
+ preview.addEventListener("click",async e=>{
+  if(busy||gifSave.disabled)return;
+  const edit=e.target.closest("[data-bgm-edit]");
+  if(edit){const row=getTracks().find(t=>t.src===edit.dataset.bgmEdit&&t.source==="url");if(!row)return;editingSrc=row.src;form.elements.name.value=row.name;form.elements.url.value=row.src;save.textContent="儲存變更";cancel.hidden=false;status(msg,"正在編輯「"+songName(row)+"」");form.elements.name.focus();return}
+  const button=e.target.closest("[data-bgm-remove]");if(!button)return;const src=button.dataset.bgmRemove,row=getTracks().find(t=>t.src===src);if(!row||!confirm("確定移除「"+songName(row)+"」？"))return;
+  lock(true);try{const d=await api("/api/admin/presentation/bgm",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({src})});presentation=d.presentation;if(editingSrc===src)resetTrack();renderTracks();status(msg,"已移除歌曲。")}catch(err){status(msg,err.message,true)}finally{lock(false)}
+ });
+ preview.addEventListener("error",e=>{if(e.target.tagName==="AUDIO")status(msg,"此音檔無法播放，請確認直連與音檔主機 CORS 設定。",true)},true);
  if(location.hash==="#presentation-admin")document.querySelector("#presentation-admin").scrollIntoView({block:"start",behavior:"instant"});
 }
 
@@ -731,7 +751,22 @@ function mountNewsManager(){
  form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button[type=submit]");btn.disabled=true;msg.classList.remove("error-banner");msg.textContent="儲存中…";try{const result=await api("/api/admin/news",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(form)))});news=result.news;msg.textContent="已儲存近期目標。"}catch(err){msg.textContent=err.message;msg.classList.add("error-banner")}finally{btn.disabled=false}});
  if(location.hash==="#news-admin")document.querySelector("#news-admin").scrollIntoView({block:"start",behavior:"instant"});
 }
-function adminShortcuts(){return '<div class="admin-shortcuts" aria-label="管理區快速導覽"><a class="secondary" href="#categories-admin">作品集分類</a><a class="secondary" href="#skill-admin">技能樹</a><a class="secondary" href="#banner-admin">首頁輪播</a><a class="secondary" href="#presentation-admin">Welcome / BGM</a><a class="secondary" href="#site-links">網站連結</a><a class="secondary" href="#hardware-admin">硬體設備</a><a class="secondary" href="#cms-posts">Blog 文章</a><a class="secondary" href="#cms-friends">友站</a><a class="secondary" href="#cms-experiences">經歷</a><a class="secondary" href="#cms-thanks">特別感謝</a><a class="secondary" href="#news-admin">近期目標</a><a class="secondary" href="#cms-achievements">成就</a><a class="secondary" href="#phrase-admin">首頁短語</a><a class="secondary" href="#comment-admin">留言管理</a></div>'}
+const adminSections=[["works-admin","作品與影片"],["categories-admin","作品集分類"],["skill-admin","技能樹"],["banner-admin","背景圖片"],["presentation-admin","Welcome / BGM"],["site-links","網站連結"],["hardware-admin","硬體設備"],["cms-posts","Blog 文章"],["cms-friends","友站"],["cms-experiences","經歷"],["cms-thanks","特別感謝"],["news-admin","近期目標"],["cms-achievements","成就"],["phrase-admin","首頁短語"],["comment-admin","留言管理"]];
+function adminSectionKey(hash){const key=String(hash||"").replace(/^#/,"");return adminSections.some(([id])=>id===key)?key:key==="works-library"?"works-admin":""}
+function adminShortcuts(){return '<div class="admin-shortcuts" aria-label="管理區導覽">'+adminSections.map(([id,label])=>'<a class="secondary" data-admin-select="'+id+'" href="#'+id+'">'+label+'</a>').join("")+'</div><p class="admin-select-hint" id="admin-select-hint">選擇上方的管理區塊。</p>'}
+function selectAdminSection(hash=location.hash){
+ const selected=adminSectionKey(hash),shell=document.querySelector(".admin-shell");
+ if(!shell)return;
+ shell.querySelectorAll("[data-admin-section]").forEach(panel=>panel.hidden=panel.dataset.adminSection!==selected);
+ shell.querySelectorAll("[data-admin-select]").forEach(link=>{const active=link.dataset.adminSelect===selected;link.classList.toggle("active",active);if(active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current")});
+ document.getElementById("admin-select-hint").hidden=!!selected;
+}
+function mountAdminSections(){
+ const shell=document.querySelector(".admin-shell");
+ for(const node of shell.children){const key=node.id==="works-library"?"works-admin":adminSectionKey(node.id);if(key)node.dataset.adminSection=key}
+ selectAdminSection();
+}
+
 const hardwareCategories={cpu:["處理器","CPU"],gpu:["顯示卡","GPU"],ram:["記憶體","RAM"],os:["作業系統","OS"],motherboard:["主機板","MB"],storage:["儲存裝置","SSD"],power:["電源供應器","PSU"],cooling:["散熱設備","COOLING"],case:["機殼","CASE"],monitor:["螢幕","DISPLAY"],keyboard:["鍵盤","KEYBOARD"],mouse:["滑鼠","MOUSE"],audio:["音訊設備","AUDIO"],camera:["攝影器材","CAMERA"],network:["網路設備","NETWORK"],other:["其他設備","OTHER"]};
 function hardwareType(key){return Object.hasOwn(hardwareCategories,key)?hardwareCategories[key]:hardwareCategories.other}
 function groupItems(id){return hardwareItems.filter(item=>item.groupId===id)}
@@ -869,8 +904,8 @@ function mountHardwareManager(){
 }
 async function loadAdmin(){const mount=document.querySelector("#admin-content");if(!mount)return;try{const status=await api("/api/admin/status");if(!ownerView||status.admin!==true){location.replace("/#home");return}
 const [d,p,c,g]=await Promise.all([api("/api/admin/works"),api("/api/portfolio"),api("/api/content"),api("/api/admin/comments")]);applyCms(c);phraseDraft=[...terminalPhrases];adminComments=g.comments||[];applyCategories(p);adminWorks=d.works;works=p.works;syncStatus=p.youtube;siteLinks=p.links||[];hardwareItems=p.hardware||[];hardwareGroups=p.hardwareGroups||[];canManageLinks=ownerView&&p.canManageLinks===true;loaded=true;mount.className="admin-shell";
-mount.innerHTML='<div class="admin-top"><span class="status">已登入管理員</span><a class="secondary" target="_top" href="/signout-with-chatgpt?return_to=/admin">登出</a></div>'+adminShortcuts()+categoryManager()+'<div class="admin-grid"><section class="panel admin-panel"><div class="section-head"><div><p class="section-kicker">UPLOAD</p><h2>新增作品</h2></div></div><form id="upload-form"><label for="kind">分類</label><select name="kind" id="kind" required>'+workKindOptions()+'</select><label for="work-title">作品名稱</label><input name="title" id="work-title" maxlength="100" placeholder="輸入作品名稱" required><label for="work-desc">作品說明（選填）</label><textarea name="description" id="work-desc" maxlength="1500" rows="4" placeholder="例如創作過程、使用軟體、拍攝資訊"></textarea>'+codingInputs("work")+'<label for="work-files">作品圖片</label><div class="file-area"><input type="file" name="images" id="work-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple required><p>JPG、PNG、WEBP、GIF；最多 6 張，單張 6 MB，總共 20 MB。第一張為封面。</p><div id="file-preview" class="upload-previews"></div></div><button type="submit" class="primary" id="upload-submit">發布作品</button><p id="upload-message" class="form-message" role="status"></p></form></section><section class="panel admin-panel"><div class="section-head"><div><p class="section-kicker">YOUTUBE</p><h2>影片同步</h2></div></div><a class="profile-link" href="'+channel+'" target="_blank" rel="noopener noreferrer">▶ Rueith 叡靈 <span>@Rueith</span></a><div id="sync-summary">'+syncText()+'</div><p>從公開頻道自動取得新影片，保留既有清單，不會重複加入影片。</p><button type="button" id="sync-now" class="secondary">立即同步</button><p id="sync-message" class="form-message" role="status"></p></section></div><section class="panel admin-panel admin-library"><div class="section-head"><h2>已發布的作品 <span class="meta">'+adminWorks.length+' 件</span></h2><a class="link-more" href="/#projects">前往作品集</a></div><div id="admin-work-list">'+adminList(adminWorks)+'</div><details class="admin-video-details"><summary>已同步 YouTube 影片（<span id="admin-video-count">'+works.filter(isVideo).length+'</span> 部）</summary><div id="admin-video-list">'+adminList(works.filter(isVideo))+'</div></details></section>'+skillManager()+bannerManager()+presentationManager()+linkManager()+hardwareManager()+Object.keys(cmsConfig).map(cmsManager).join("")+newsManager()+phraseManager()+commentManager();
-const workForm=document.querySelector("#upload-form");workForm.addEventListener("submit",uploadWork);workForm.elements.kind.addEventListener("change",()=>syncCodingFields(workForm));syncCodingFields(workForm);document.querySelector("#work-files").addEventListener("change",previewFiles);document.querySelector("#sync-now").addEventListener("click",syncNow);mountCategoryManager();mountLinkManager();mountHardwareManager();mountCmsManager();mountNewsManager();mountAdditionalAdmin();mountSkillManager();mountBannerManager();mountPresentationManager();
+mount.innerHTML='<div class="admin-top"><span class="status">已登入管理員</span><a class="secondary" target="_top" href="/signout-with-chatgpt?return_to=/admin">登出</a></div>'+adminShortcuts()+categoryManager()+'<div class="admin-grid" id="works-admin"><section class="panel admin-panel"><div class="section-head"><div><p class="section-kicker">UPLOAD</p><h2>新增作品</h2></div></div><form id="upload-form"><label for="kind">分類</label><select name="kind" id="kind" required>'+workKindOptions()+'</select><label for="work-title">作品名稱</label><input name="title" id="work-title" maxlength="100" placeholder="輸入作品名稱" required><label for="work-desc">作品說明（選填）</label><textarea name="description" id="work-desc" maxlength="1500" rows="4" placeholder="例如創作過程、使用軟體、拍攝資訊"></textarea>'+codingInputs("work")+'<label for="work-files">作品圖片</label><div class="file-area"><input type="file" name="images" id="work-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple required><p>JPG、PNG、WEBP、GIF；最多 6 張，單張 6 MB，總共 20 MB。第一張為封面。</p><div id="file-preview" class="upload-previews"></div></div><button type="submit" class="primary" id="upload-submit">發布作品</button><p id="upload-message" class="form-message" role="status"></p></form></section><section class="panel admin-panel"><div class="section-head"><div><p class="section-kicker">YOUTUBE</p><h2>影片同步</h2></div></div><a class="profile-link" href="'+channel+'" target="_blank" rel="noopener noreferrer">▶ Rueith 叡靈 <span>@Rueith</span></a><div id="sync-summary">'+syncText()+'</div><p>從公開頻道自動取得新影片，保留既有清單，不會重複加入影片。</p><button type="button" id="sync-now" class="secondary">立即同步</button><p id="sync-message" class="form-message" role="status"></p></section></div><section class="panel admin-panel admin-library" id="works-library"><div class="section-head"><h2>已發布的作品 <span class="meta">'+adminWorks.length+' 件</span></h2><a class="link-more" href="/#projects">前往作品集</a></div><div id="admin-work-list">'+adminList(adminWorks)+'</div><details class="admin-video-details"><summary>已同步 YouTube 影片（<span id="admin-video-count">'+works.filter(isVideo).length+'</span> 部）</summary><div id="admin-video-list">'+adminList(works.filter(isVideo))+'</div></details></section>'+skillManager()+bannerManager()+presentationManager()+linkManager()+hardwareManager()+Object.keys(cmsConfig).map(cmsManager).join("")+newsManager()+phraseManager()+commentManager();
+const workForm=document.querySelector("#upload-form");workForm.addEventListener("submit",uploadWork);workForm.elements.kind.addEventListener("change",()=>syncCodingFields(workForm));syncCodingFields(workForm);document.querySelector("#work-files").addEventListener("change",previewFiles);document.querySelector("#sync-now").addEventListener("click",syncNow);mountCategoryManager();mountLinkManager();mountHardwareManager();mountCmsManager();mountNewsManager();mountAdditionalAdmin();mountSkillManager();mountBannerManager();mountPresentationManager();mountAdminSections();window.scrollTo({top:0,behavior:"instant"});
 }catch(e){mount.innerHTML='<p class="error-banner">'+esc(e.message)+'</p><button class="secondary" onclick="location.reload()">重新整理</button>'}}
 let previewUrls=[];
 function clearPreview(){for(const url of previewUrls) URL.revokeObjectURL(url);previewUrls=[];const p=document.querySelector("#file-preview");if(p)p.innerHTML=""}
@@ -1053,7 +1088,7 @@ content.addEventListener("click",event=>{
  if(event.target.closest(".skill-entry")&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey)pendingHomeSkillAnchor=captureHomeSkillAnchor();
 },true);
 function changePage(){
- if(location.pathname==="/admin"&&document.querySelector(".admin-shell")){document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start",behavior:"instant"});return}
+ if(location.pathname==="/admin"&&document.querySelector(".admin-shell")){selectAdminSection();window.scrollTo({top:0,behavior:"instant"});return}
  dismissWelcomeForNavigation();
  const wasHome=!!content.querySelector(".skill-entry"),wasSkill=!!content.querySelector(".skill-network"),next=(location.hash.slice(1)||"home").split("/")[0];
  const special=(wasHome&&next==="skills")||(wasSkill&&next==="home");
@@ -1186,7 +1221,7 @@ function mountMotion(key){
 }
 function syncVisualActivity(){
  const active=visualsAllowed();document.body.classList.toggle("visual-paused",!active);
- if(active&&motionOn){startParticles();mountTypewriter();animateSkillNetwork();scheduleBanner()}
+ if(active&&motionOn){startParticles();mountTypewriter();animateSkillNetwork()}
  else{stopParticles();stopTypewriter();stopSkillNetwork(false);stopBanner()}
 }
 function setMotion(){
