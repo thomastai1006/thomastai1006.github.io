@@ -1081,7 +1081,7 @@ body.light.wallpaper-public{
  .home-portfolio .category-info{left:84px;right:auto;width:clamp(100px,calc(46cqw - 94px),244px);max-width:calc(100% - 96px);transform:translate(12px,-50%);padding-bottom:12px}
  .home-portfolio .category-card:is(:hover,:focus-visible) .category-info{transform:translate(0,-50%)}
  .home-portfolio .category-compact-label{bottom:26px}
- .motion-on .home-portfolio .category-card{
+ body.motion-on .home-portfolio .category-grid .category-card{
   transition:flex-grow var(--tile-duration) var(--tile-ease),border-color .3s ease,box-shadow .3s ease;
  }
  .motion-on .home-portfolio .category-card>.kind-icon{
