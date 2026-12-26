@@ -1,6 +1,6 @@
 const pagesBackend=document.body.dataset.backend||"";
 const ownerView=!pagesBackend&&document.body.dataset.owner==="true";
-let siteBanners=[],presentation={welcome:null,bgm:null,tracks:[]},bannerIndex=-1,bannerSwap=0,wallpaperRoute="",welcomeTimer=0,welcomeStarted=false,bannerRequest=0,welcomePlayer=null,welcomeAbort=null;
+let siteBanners=[],mobileBanners=[],presentation={welcome:null,bgm:null,tracks:[]},bannerIndex=-1,bannerSwap=0,wallpaperRoute="",welcomeTimer=0,welcomeStarted=false,bannerRequest=0,welcomePlayer=null,welcomeAbort=null;
 const bannerMount=document.querySelector("#site-banner"),music=document.querySelector("#site-bgm"),musicToggle=document.querySelector("#bgm-toggle"),welcome=document.querySelector("#welcome-screen");
 
 const wrenchIcon='<svg class="wrench-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-8 8L5.8 21.2a2.1 2.1 0 0 1-3-3l7.6-7.6a6 6 0 0 1 8-8z"/></svg>';
@@ -38,7 +38,7 @@ function wheelAttributes(index,selected,total,loop){
 }
 function wheelMarkup(items,selected,loop,kind,renderItem){
  if(!items.length)return "";
- return '<div class="stack-wheel '+kind+'-wheel" data-wheel="'+kind+'" data-wheel-loop="'+loop+'" data-wheel-current="'+selected+'" role="region" aria-label="'+(kind==="article"?"最新文章卡片，滾輪或方向鍵切換":"成就輪播")+'" tabindex="0">'+items.map((item,i)=>'<div class="wheel-item" '+wheelAttributes(i,selected,items.length,loop)+'>'+renderItem(item,i,selected)+'</div>').join("")+'</div>';
+ return '<div class="stack-wheel '+kind+'-wheel" data-wheel="'+kind+'" data-wheel-multiple="'+String(items.length>1)+'" data-wheel-loop="'+loop+'" data-wheel-current="'+selected+'" role="region" aria-label="'+(kind==="article"?"最新文章卡片，上下或左右滑動、滾輪或方向鍵切換":"成就輪播")+'" tabindex="0">'+items.map((item,i)=>'<div class="wheel-item" '+wheelAttributes(i,selected,items.length,loop)+'>'+renderItem(item,i,selected)+'</div>').join("")+'</div>';
 }
 function setWheelIndex(root,index){
  const items=[...root.querySelectorAll(".wheel-item")],total=items.length,loop=root.dataset.wheelLoop==="true";
@@ -57,7 +57,7 @@ function setWheelIndex(root,index){
 function bindWheel(root){
  if(!root||root.dataset.bound)return;root.dataset.bound="true";
  const step=dir=>setWheelIndex(root,Number(root.dataset.wheelCurrent)+dir);
- let lastWheel=0,touch=null;
+ let lastWheel=0,touch=null,suppressClickUntil=0;
  root.addEventListener("wheel",e=>{
   if(root.dataset.wheel==="achievement"||e.ctrlKey||Math.abs(e.deltaY)<8)return;
   const current=Number(root.dataset.wheelCurrent),total=root.children.length,dir=Math.sign(e.deltaY);
@@ -65,14 +65,18 @@ function bindWheel(root){
   if(total<2)return;e.preventDefault();if(performance.now()-lastWheel<260)return;lastWheel=performance.now();step(dir);
  },{passive:false});
  root.addEventListener("keydown",e=>{const dir=["ArrowDown","ArrowRight"].includes(e.key)?1:["ArrowUp","ArrowLeft"].includes(e.key)?-1:0;if(dir&&step(dir)){e.preventDefault();root.focus({preventScroll:true})}});
- root.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touch={x:t.clientX,y:t.clientY}},{passive:true});
- root.addEventListener("touchend",e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;touch=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3)step(dx<0?1:-1)},{passive:true});
- root.addEventListener("click",e=>{const item=e.target.closest(".wheel-item");if(item&&item.dataset.active!=="true"){e.preventDefault();e.stopPropagation();setWheelIndex(root,Number(item.dataset.wheelIndex));root.focus({preventScroll:true})}},true);
+ const swipeDirection=(dx,dy)=>{const horizontal=Math.abs(dx)>=Math.abs(dy),distance=horizontal?dx:dy;return Math.abs(distance)>=30?(distance<0?1:-1):0};
+ const isArticle=root.dataset.wheel==="article";
+ root.addEventListener("touchstart",e=>{if(root.children.length<2||e.touches.length!==1){touch=null;return}const t=e.changedTouches[0];touch={id:t.identifier,x:t.clientX,y:t.clientY}},{passive:true});
+ root.addEventListener("touchmove",e=>{if(!touch||e.touches.length!==1){touch=null;return}const t=[...e.changedTouches].find(t=>t.identifier===touch.id);if(!t)return;const dx=t.clientX-touch.x,dy=t.clientY-touch.y;if(isArticle&&Math.max(Math.abs(dx),Math.abs(dy))>10&&e.cancelable)e.preventDefault()},{passive:false});
+ root.addEventListener("touchend",e=>{if(!touch)return;const t=[...e.changedTouches].find(t=>t.identifier===touch.id);if(!t)return;const dx=t.clientX-touch.x,dy=t.clientY-touch.y;touch=null;const dir=isArticle?swipeDirection(dx,dy):Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3?(dx<0?1:-1):0;if(dir){if(e.cancelable)e.preventDefault();suppressClickUntil=performance.now()+400;step(dir)}},{passive:false});
+ root.addEventListener("touchcancel",()=>{touch=null},{passive:true});
+ root.addEventListener("click",e=>{if(performance.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();return}const item=e.target.closest(".wheel-item");if(item&&item.dataset.active!=="true"){e.preventDefault();e.stopPropagation();setWheelIndex(root,Number(item.dataset.wheelIndex));root.focus({preventScroll:true})}},true);
 
 }
 function articleWheel(){
  const list=posts.slice(0,5);if(!list.length)return postList(list);
- return wheelMarkup(list,0,false,"article",(item,i)=>postCard(item).replace('<button class="post"', '<button tabindex="'+(i===0?0:-1)+'" class="post"'));
+ return wheelMarkup(list,0,false,"article",(item,i)=>postCard(item).replace('<button class="post"', '<button tabindex="'+(i===0?0:-1)+'" class="post"'))+(list.length>1?'<p class="article-swipe-hint">上下或左右滑動切換文章</p>':"");
 }
 function achievementMarkup(){
  return achievements.length?wheelMarkup(achievements,achievementIndex,true,"achievement",item=>'<article class="achievement-slide"><h3>'+esc(item.title)+'</h3>'+(item.body?'<p>'+esc(item.body)+'</p>':'')+'</article>'):'<p class="muted-note">'+esc(cmsError||(!cmsLoaded?"載入中…":"尚未新增成就"))+'</p>';
@@ -133,23 +137,27 @@ function showWork(w){
  else{const shots=[w.src,...(w.images||[])].filter(Boolean);target.innerHTML='<article class="article-content coding-detail"><p class="eyebrow">'+label+'</p><h2>'+esc(w.title)+'</h2>'+codeStack(w)+(w.description?'<p class="work-description">'+esc(w.description)+'</p>':'')+workLinks(w)+(shots.length?'<div class="lightbox-images">'+shots.map(src=>'<img src="'+esc(src)+'" alt="'+esc(w.title)+'" loading="lazy">').join("")+'</div>':'')+(w.snippet?'<section class="code-snippet"><h3>程式碼片段</h3><pre><code>'+esc(w.snippet)+'</code></pre></section>':'')+'</article>'}
  dialog.showModal()
 }
-function applyCms(data){if(Array.isArray(data.skills))skillBranches=data.skills;siteBanners=Array.isArray(data.banners)?data.banners:data.banner?[data.banner]:[];presentation=data.presentation||{welcome:null,bgm:null,tracks:[]};renderSiteBanner();configurePresentation();posts=[...(data.posts||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||""));friendSites=data.friends||[];experiences=data.experiences||[];thanksCards=data.thanks||[];achievements=data.achievements||[];achievementIndex=0;if(data.news)news=data.news;cmsOwner=ownerView&&data.canManage===true;cmsLoaded=true;cmsError="";if(Array.isArray(data.phrases)&&data.phrases.length)setTerminalPhrases(data.phrases)}
+function applyCms(data){if(Array.isArray(data.skills))skillBranches=data.skills;siteBanners=Array.isArray(data.banners)?data.banners:data.banner?[data.banner]:[];mobileBanners=Array.isArray(data.mobileBanners)?data.mobileBanners:[];presentation=data.presentation||{welcome:null,bgm:null,tracks:[]};renderSiteBanner();configurePresentation();posts=[...(data.posts||[])].sort((a,b)=>(b.date||"").localeCompare(a.date||""));friendSites=data.friends||[];experiences=data.experiences||[];thanksCards=data.thanks||[];achievements=data.achievements||[];achievementIndex=0;if(data.news)news=data.news;cmsOwner=ownerView&&data.canManage===true;cmsLoaded=true;cmsError="";if(Array.isArray(data.phrases)&&data.phrases.length)setTerminalPhrases(data.phrases)}
 function isHome(){return !location.pathname.startsWith("/admin")&&((location.hash.slice(1)||"home").split("/")[0]==="home")}
 // One fixed wallpaper, selected once per public route. Moving forward slides
 // in from the right; moving back slides in from the left.
 function canShowWallpaper(path=location.pathname){return !path.startsWith("/admin")}
+const mobileWallpaperPreference=window.matchMedia("(max-width: 640px), (pointer: coarse) and (max-width: 950px)");
+function wallpaperPool(mobile=mobileWallpaperPreference.matches){return mobile&&mobileBanners.length?mobileBanners:siteBanners}
+mobileWallpaperPreference.addEventListener("change",renderSiteBanner);
 const wallpaperPages=["home","about","skills","experience","projects","hardware","blog","friends","thanks","guestbook"];
 function wallpaperRouteKey(hash=location.hash){return String(hash||"").replace(/^#/,"")||"home"}
 function wallpaperDirection(previous,next){const a=wallpaperPages.indexOf(previous.split("/")[0]),b=wallpaperPages.indexOf(next.split("/")[0]);return a!==b&&a>=0&&b>=0?(b>a?1:-1):next.localeCompare(previous)>=0?1:-1}
 function stopBanner(){clearTimeout(bannerSwap);bannerSwap=0;bannerMount.querySelectorAll("img:not(.banner-current)").forEach(img=>img.remove());const current=bannerMount.querySelector(".banner-current");if(current){current.style.transition="none";void current.offsetWidth;current.style.removeProperty("transition")}}
-function randomBanner(){if(siteBanners.length<2)return 0;const choices=siteBanners.map((_,i)=>i).filter(i=>i!==bannerIndex);return choices[Math.floor(Math.random()*choices.length)]}
+function randomBanner(rows){if(rows.length<2)return 0;const choices=rows.map((_,i)=>i).filter(i=>i!==bannerIndex);return choices[Math.floor(Math.random()*choices.length)]}
 function pickBanner(initial,direction=1){
- if(bannerMount.hidden||!siteBanners.length)return;
- const request=++bannerRequest,next=randomBanner(),row=siteBanners[next],img=new Image();
+ const rows=wallpaperPool();
+ if(bannerMount.hidden||!rows.length)return;
+ const request=++bannerRequest,next=randomBanner(rows),row=rows[next],img=new Image();
  img.alt="";img.className="banner-photo";img.decoding="async";
  const show=()=>{
-  if(request!==bannerRequest||bannerMount.hidden||!canShowWallpaper()||!siteBanners.some(b=>b.src===row.src))return;
-  bannerIndex=siteBanners.findIndex(b=>b.src===row.src);
+  if(request!==bannerRequest||bannerMount.hidden||!canShowWallpaper()||!wallpaperPool().some(b=>b.src===row.src))return;
+  bannerIndex=wallpaperPool().findIndex(b=>b.src===row.src);
   const old=bannerMount.querySelector(".banner-current");
   if(initial||!old||!motionOn||document.hidden){bannerMount.replaceChildren(img);img.classList.add("banner-current")}
   else{
@@ -164,16 +172,16 @@ function pickBanner(initial,direction=1){
  if(img.complete&&img.naturalWidth){img.onload=null;show()}
 }
 function renderSiteBanner(){
- const publicPage=canShowWallpaper(),visible=publicPage&&siteBanners.length>0,route=wallpaperRouteKey();
+ const rows=wallpaperPool(),publicPage=canShowWallpaper(),visible=publicPage&&rows.length>0,route=wallpaperRouteKey();
  document.body.classList.toggle("wallpaper-public",publicPage);
  document.body.classList.toggle("wallpaper-home",publicPage&&isHome());
  if(!visible){++bannerRequest;stopBanner();bannerMount.hidden=true;bannerMount.replaceChildren();bannerIndex=-1;wallpaperRoute="";document.body.classList.remove("wallpaper-active");return}
  const current=bannerMount.querySelector(".banner-current");
- if(!bannerMount.hidden&&current&&siteBanners.some(row=>row.src===current.getAttribute("src"))){
-  bannerIndex=siteBanners.findIndex(row=>row.src===current.getAttribute("src"));
+ if(!bannerMount.hidden&&current&&rows.some(row=>row.src===current.getAttribute("src"))){
+  bannerIndex=rows.findIndex(row=>row.src===current.getAttribute("src"));
   if(wallpaperRoute===route)return;
   const direction=wallpaperDirection(wallpaperRoute||route,route);wallpaperRoute=route;
-  if(siteBanners.length<2)return;
+  if(rows.length<2)return;
   const request=++bannerRequest;
   const change=()=>{if(request===bannerRequest&&wallpaperRouteKey()===route)pickBanner(false,direction)};
   // Finish the page's own view-transition first, so its root snapshot cannot
@@ -669,13 +677,20 @@ function mountSkillManager(){
  });
  if(location.hash==="#skill-admin")document.querySelector("#skill-admin").scrollIntoView({block:"start",behavior:"instant"});
 }
-function bannerRows(){return siteBanners.length?siteBanners.map((row,i)=>'<div class="banner-admin-card"><img src="'+esc(row.src)+'" alt="'+esc(row.alt||"橫幅照片 "+(i+1))+'"><span>'+esc(row.alt||"橫幅照片 "+(i+1))+'</span><button type="button" class="danger" data-banner-remove="'+i+'">移除照片</button></div>').join(""):'<p class="muted-note">尚未設定首頁照片。</p>'}
-function bannerManager(){return '<section class="panel admin-panel" id="banner-admin"><div class="section-head"><div><h2>全頁背景圖片</h2><p>全站共用背景照片，每次切換頁面時隨機更換並左右滑動；最多 12 張。停留在同一頁不換圖。</p></div><a class="link-more" href="/#home">查看首頁</a></div><div id="banner-preview" class="banner-admin-grid">'+bannerRows()+'</div><form id="banner-form"><label for="banner-file">新增照片（可多選）</label><div class="file-area"><input id="banner-file" type="file" name="images" accept="'+imageAccept+'" multiple required><p>JPG、PNG、WEBP、GIF；每次最多 6 張，單張 6 MB，合計 20 MB。</p></div><label for="banner-alt">新增照片的說明（選填）</label><input id="banner-alt" name="alt" maxlength="120"><button type="submit" class="primary" id="banner-save">新增到輪播</button><p id="banner-status" class="form-message" role="status"></p></form></section>'}
+function bannerRows(rows){return rows.length?rows.map((row,i)=>'<div class="banner-admin-card"><img src="'+esc(row.src)+'" alt="'+esc(row.alt||"背景照片 "+(i+1))+'" loading="lazy"><span>'+esc(row.alt||"背景照片 "+(i+1))+'</span><button type="button" class="danger" data-banner-remove="'+i+'">移除照片</button></div>').join(""):'<p class="muted-note">尚未設定背景照片。</p>'}
+function bannerManager(){
+ const group=(device,title,description,rows)=>'<section class="banner-device-group" data-banner-device="'+device+'"><h3>'+title+' <span class="meta" data-banner-count>'+rows.length+' / 12</span></h3><p>'+description+'</p><div class="banner-admin-grid" data-banner-preview>'+bannerRows(rows)+'</div><form data-banner-form><label for="banner-file-'+device+'">新增照片（可多選）</label><div class="file-area"><input id="banner-file-'+device+'" type="file" name="images" accept="'+imageAccept+'" multiple required><p>JPG、PNG、WEBP、GIF；每次最多 6 張，單張 6 MB，合計 20 MB。</p></div><label for="banner-alt-'+device+'">照片說明（選填）</label><input id="banner-alt-'+device+'" name="alt" maxlength="120"><button type="submit" class="primary" data-banner-save>新增背景</button><p class="form-message" data-banner-status role="status"></p></form></section>';
+ return '<section class="panel admin-panel" id="banner-admin"><div class="section-head"><div><h2>全頁背景圖片</h2><p>桌機與手機獨立管理，每次跨頁時左右滑動換圖，停留在同一頁不換圖。</p></div><a class="link-more" href="/#home">查看首頁</a></div>'+group("desktop","桌機背景","建議使用橫向照片（16:9）。",siteBanners)+group("mobile","手機背景","建議使用直向照片（9:16）。未上傳時，手機使用桌機背景。",mobileBanners)+'</section>';
+}
 function mountBannerManager(){
- const form=document.querySelector("#banner-form"),save=document.querySelector("#banner-save"),msg=document.querySelector("#banner-status"),grid=document.querySelector("#banner-preview");
- const status=(text,error=false)=>{msg.textContent=text;msg.classList.toggle("error-banner",error)};
- form.addEventListener("submit",async e=>{e.preventDefault();const files=[...form.elements.images.files];if(!files.length||files.length>6||files.length+siteBanners.length>12||files.some(f=>f.size>6*1024*1024)||files.reduce((n,f)=>n+f.size,0)>20*1024*1024){status("請選擇符合數量及檔案大小限制的照片。",true);return}save.disabled=true;status("正在上傳…");try{const d=await api("/api/admin/banners",{method:"POST",body:new FormData(form)});siteBanners=d.banners;form.reset();grid.innerHTML=bannerRows();status("已新增輪播照片。")}catch(err){status(err.message,true)}finally{save.disabled=false}});
- grid.addEventListener("click",async e=>{const button=e.target.closest("[data-banner-remove]");if(!button||save.disabled)return;const row=siteBanners[Number(button.dataset.bannerRemove)];if(!row||!confirm("確定移除此橫幅照片？"))return;save.disabled=button.disabled=true;try{const d=await api("/api/admin/banners",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({src:row.src})});siteBanners=d.banners;grid.innerHTML=bannerRows();status("已移除照片。")}catch(err){status(err.message,true);button.disabled=false}finally{save.disabled=false}});
+ document.querySelectorAll("[data-banner-device]").forEach(section=>{
+  const mobile=section.dataset.bannerDevice==="mobile",path=mobile?"/api/admin/mobile-banners":"/api/admin/banners",rows=()=>mobile?mobileBanners:siteBanners;
+  const form=section.querySelector("[data-banner-form]"),save=section.querySelector("[data-banner-save]"),msg=section.querySelector("[data-banner-status]"),grid=section.querySelector("[data-banner-preview]");
+  const status=(text,error=false)=>{msg.textContent=text;msg.classList.toggle("error-banner",error)};
+  const update=data=>{if(mobile)mobileBanners=data.banners;else siteBanners=data.banners;grid.innerHTML=bannerRows(rows());section.querySelector("[data-banner-count]").textContent=rows().length+" / 12"};
+  form.addEventListener("submit",async e=>{e.preventDefault();const files=[...form.elements.images.files];if(!files.length||files.length>6||files.length+rows().length>12||files.some(f=>f.size>6*1024*1024)||files.reduce((n,f)=>n+f.size,0)>20*1024*1024){status("請選擇符合數量及檔案大小限制的照片。",true);return}save.disabled=true;status("正在上傳…");try{update(await api(path,{method:"POST",body:new FormData(form)}));form.reset();status("已新增背景照片。")}catch(err){status(err.message,true)}finally{save.disabled=false}});
+  grid.addEventListener("click",async e=>{const button=e.target.closest("[data-banner-remove]");if(!button||save.disabled)return;const row=rows()[Number(button.dataset.bannerRemove)];if(!row||!confirm("確定移除此背景照片？"))return;save.disabled=button.disabled=true;try{update(await api(path,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({src:row.src})}));status("已移除照片。")}catch(err){status(err.message,true);button.disabled=false}finally{save.disabled=false}});
+ });
  if(location.hash==="#banner-admin")document.querySelector("#banner-admin").scrollIntoView({block:"start",behavior:"instant"});
 }
 function presentationPreview(kind){
